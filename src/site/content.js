@@ -100,9 +100,7 @@ There's no AI on our side. A set of hand written design options, a color engine 
 
 ## What this site is built with
 
-It has four outfits, and the Shuffle button swaps them. Each one is a set of flat colors with checked contrast and its own headline typeface. The box of shapes is our own small WebGL renderer, not a library, and it only draws while something is moving. You can click the shapes. It achieves nothing, but we'd be lying if we said we hadn't.
-
-The designs in the studio are drawn live from the engine's own output.
+The pad on the front page is the tool itself. Each sheet is a seed, and the text on the back is the exact file your agent would get. The paper is ordinary HTML cut into 22 strips, because that turned out to be enough for it to bend convincingly. The ruler at the top measures your actual window. Nobody asked for that.
 
 ## Credit where due
 
@@ -216,14 +214,14 @@ We aim for WCAG 2.2 level AA. It would be a bit rich to sell you contrast ratios
 
 ## What we do
 
-- The text colors in all four of this site's outfits meet AA, and so does every palette the engine makes, in light and dark.
+- The text colors on this site meet AA, and so does every palette the engine makes, in light and dark.
 - Everything works with a keyboard, and focus is always visible.
-- The 3D shapes are decoration. They stop moving by themselves within a few seconds. Nothing is written only there, and screen readers skip them.
-- If your device asks for reduced motion, the shapes hold still and nothing slides about.
+- You never have to drag anything. The corner of the sheet has a button that does the same job. Nothing is written only there, and screen readers skip them.
+- If your device asks for reduced motion, sheets change without the tearing.
 
 ## What we know isn't perfect
 
-- The sample pages in the studio are pictures of a design, so screen readers get a short description and the DESIGN.md text instead.
+- The sketches on the pad are pictures of a design, so screen readers get a short description, and the full design file on the back, instead.
 - We haven't had an independent audit yet.
 
 If something gets in your way, please [tell us](/contact) what you were trying to do. That's more useful to us than any score.

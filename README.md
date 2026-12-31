@@ -52,9 +52,8 @@ Until this is done the form tells visitors that nothing was sent. In `wrangler.j
 | `src/tools.js` | The tool list shared by MCP and the HTTP API |
 | `src/mcp.js` | MCP server, 2026-07-28 and the older revisions |
 | `src/site/` | Pages, legal text, styles |
-| `src/client/kit.js` | The 3D box of shapes |
-| `src/client/outfits.js` | The site's own color and type sets |
-| `src/client/specimen.js` | The sample pages in the studio |
+| `src/client/pad.js` | The tear-off pad |
+| `src/client/specimen.js` | The sketches on the pad |
 
 The wordmark in `src/site/pages.js` and the name in the docs commands in `src/site/content.js` also need changing if you rename it.
 

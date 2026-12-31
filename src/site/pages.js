@@ -2,6 +2,7 @@ import { SITE } from "../config.js";
 import { CONTENT } from "./content.js";
 import { CSS } from "./style.js";
 import { TOOLS, callTool } from "../tools.js";
+import { audit } from "../engine/audit.js";
 import { direction } from "../engine/generate.js";
 import * as D from "../engine/data.js";
 
@@ -61,9 +62,9 @@ const FAQ = [
   ["What happens to what I send?", "It's worked out in memory and forgotten. The privacy page has the details, and is shorter than you'd fear."],
 ];
 const HOW = [
-  ["Your agent sends a brief", "One or two sentences about what you're making. It does this for you. You were going to describe it anyway."],
-  ["We send back decisions", `A layout, a type pairing, colors for light and dark, and one signature device, as a file it can follow. Picked from ${D.PAIRINGS.length} pairings, ${D.LAYOUTS.length} layouts and ${D.SIGNATURES.length} signatures that suit each other.`],
-  ["It builds", "This is the part your agent was already good at. We stay out of the way."],
+  ["It reads the back of the sheet", "Every sheet has a design file on the back: layout, type, colors for light and dark, and one signature idea. Turn one over and have a look."],
+  ["It saves that as DESIGN.md", `So the decisions stay put while it works. They come from ${D.PAIRINGS.length} type pairings, ${D.LAYOUTS.length} layouts and ${D.SIGNATURES.length} signatures, picked to suit each other.`],
+  ["It builds the page", "Your agent was already good at this part. We keep out of the way."],
   ["It gets checked", "The audit reads the page for clichés, access problems and slow bits, with line numbers. Then your agent fixes them, ideally without a speech about it."],
 ];
 const SAMPLE = `<h1>Supercharge your workflow 🚀</h1>\n<h3>Seamless. Powerful. Effortless.</h3>\n<img src="hero.png">\n<style>\n  body { font-family: Inter; color: #9ca3af;\n         background: #ffffff }\n  h1 { background: linear-gradient(90deg,\n         #7c3aed, #ec4899);\n       background-clip: text }\n</style>`;
@@ -74,42 +75,42 @@ const CONNECT = (base) => [
   ["Cursor", `{ "mcpServers": { "${SITE.slug}": { "url": "${base}/mcp" } } }`, "Put this in .cursor/mcp.json."],
   ["Anything else", `${base}/mcp`, "The address for any tool that speaks MCP. There's no key and no login, so there's nothing to forget."],
 ];
-const MARK = '<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="var(--c)" d="M1 31V17a9 9 0 0 1 18 0v14h-5V17a4 4 0 0 0-8 0v14z"/><circle cx="25" cy="25" r="6" fill="var(--a)"/><path fill="var(--b)" d="M19 1h12v12A12 12 0 0 1 19 1z"/></svg>';
-const SHAPES = [
-  '<path fill="var(--c)" d="M0 100V50a50 50 0 0 1 100 0v50H70V50a20 20 0 0 0-40 0v50z"/>',
-  '<path fill="var(--a)" d="M0 100V67h33V33h34V0h33v100z"/>',
-  '<rect width="46" height="100" fill="var(--d)"/><path fill="var(--c)" d="M54 0h46v46A46 46 0 0 1 54 0z"/><circle cx="77" cy="77" r="23" fill="var(--a)"/>',
-  '<circle cx="50" cy="50" r="50" fill="var(--a)"/><path d="M27 51l16 17 31-35" fill="none" stroke="var(--b)" stroke-width="12"/>',
-];
-const landing = (base) => `<section class="hero f-hero"><div class="wrap"><h1><span>Your agent can build.</span> <span>Now it can design.</span></h1></div>
-<div class="stage"><canvas id="kit" aria-hidden="true"></canvas></div>
-<div class="wrap"><div class="play"><button class="btn" type="button" data-shuffle>Shuffle everything</button><button class="btn w" type="button" id="tidy">Make it a template</button><span>Wearing: <span id="outfit" role="status"></span></span></div>
-<div class="under"><p class="lede">${SITE.name} gives your AI agent a design direction before it writes any CSS. Layout, type, color, and one odd idea that makes the page yours. It's free, which saves us both a meeting.</p>
-<div class="paste" role="group" aria-label="Paste this to your agent"><pre id="sentence">Read ${base}/skill.md and follow it to design my site.</pre><button class="btn sm" data-copy="sentence"><span>Copy</span></button></div></div></div></section>
+// Red pencil marks over the usual page, in its own 1200 x 750 space. The notes come from the real audit.
+// Not quite closed, because nobody circles things properly in a hurry.
+const loop = (x, y, w, h) => `M${x + w * .7} ${y - h * .85}C${x + w * .1} ${y - h * 1.3} ${x - w * 1.1} ${y - h * 1.05} ${x - w} ${y + h * .05}S${x - w * .2} ${y + h * 1.15} ${x + w * .45} ${y + h}S${x + w * 1.2} ${y - h * .35} ${x + w * .55} ${y - h * 1.02}`;
+const MARKS = {
+  "purple-gradient": [loop(509, 448, 112, 42), 352, 466],
+  "cliche-copy": ["M262 222c130-14 260 8 398-6M284 236c110-8 200 4 352-8", 214, 238],
+  "gradient-text": [loop(546, 302, 190, 50), 318, 318],
+  "contrast": ["M434 396c110 9 220-6 334 2M452 406l298-4", 788, 404],
+  "emoji-icon": [loop(772, 296, 66, 56), 856, 310],
+};
+const findings = audit(SAMPLE).findings;
+const proof = Object.keys(MARKS).map((id) => findings.find((f) => f.id === id)).filter(Boolean);
+const landing = (base) => `<section class="desk"><div class="wrap">
+<div class="say"><h1>Everyone's AI builds this page. Tear it off.</h1></div>
+<div class="stage"><div class="pad" id="pad" data-base="${base}"><div class="size"><div class="under" aria-hidden="true"></div><div class="cast" aria-hidden="true"></div><div class="sheet"><div class="flat" role="img" aria-label="A sketch of a homepage. Its description is below the pad."></div><div class="verso" id="verso-box" tabindex="0" role="region" aria-label="The design file on the back" inert><pre id="verso"></pre></div><button class="corner" type="button" aria-label="Tear off this sheet"></button></div><div class="bind" aria-hidden="true"><div class="stubs"></div></div></div></div>
+<div class="bar"><div class="what" role="status"><h2 id="caption">The usual</h2><p id="detail">It's what you get if you don't ask for anything else.</p></div>
+<div class="row"><button class="btn" type="button" id="tear">Tear it off</button><button class="btn line" type="button" id="back" disabled>Put it back</button><button class="btn line" type="button" id="over" aria-pressed="false">Read the back</button></div>
+<div class="hand" id="take" hidden><div><strong>Like this one? Give this to your agent.</strong><pre id="line"></pre></div><button class="btn" type="button" data-copy="line"><span>Copy</span></button></div><p id="nudge">Pull the corner, or press the button if you'd rather keep your hands clean.</p></div></div>
+<div class="ask"><p class="lede">${SITE.name} gives your AI agent an actual design to follow. Say what you're making and keep tearing until you like one. It's free, and we won't run out of paper.</p>
+<form class="bring" id="brief-form"><div><label for="brief">What are you making?</label><input id="brief" maxlength="300" autocomplete="off" value="${PRESETS[0]}"></div><div class="row"><button class="btn">Put it on the pad</button></div>
+<details class="fuss"><summary>Be fussier</summary><div><div><label for="temperament">Temperament</label><select id="temperament"><option value="">Let the brief decide</option>${Object.entries(D.TEMPERAMENTS).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join("")}</select></div><div><label for="brand">Your brand color, as a hex code</label><input id="brand" maxlength="7" placeholder="#0f766e" autocomplete="off" spellcheck="false"></div><div><button class="btn line" type="button" id="night" aria-pressed="false">Show sheets in dark mode</button></div></div></details><p class="status" id="pad-status" role="status"></p></form>
+<div><span class="lab" id="chips">Nothing in mind? Borrow one.</span><div class="borrow" role="group" aria-labelledby="chips">${PRESETS.slice(1).map((p) => `<button type="button" data-brief="${esc(p)}">${esc(p)}</button>`).join("")}</div></div><noscript><p>The pad needs JavaScript. Your agent doesn't: point it at <a href="/skill.md">skill.md</a>.</p></noscript></div></div></section>
 
-<section class="s" id="studio"><div class="wrap"><div class="head"><h2>Say what you're making</h2><p>You'll get a sketch of a homepage, drawn live from the same decisions your agent gets. The words are ours, so please don't hold them against the design.</p></div>
-<div class="studio"><div class="right"><div class="tabbar" role="tablist" aria-label="Result"><button role="tab" type="button" id="t1" aria-controls="v1" aria-selected="true">Preview</button><button role="tab" type="button" id="t2" aria-controls="v2" aria-selected="false" tabindex="-1">DESIGN.md</button><button role="tab" type="button" id="t3" aria-controls="v3" aria-selected="false" tabindex="-1">Colors</button></div>
-<div id="v1" role="tabpanel" aria-labelledby="t1"><div class="frame" id="frame" role="img" aria-label="A sample homepage in the chosen direction"></div></div><div id="v2" class="paper" role="tabpanel" aria-labelledby="t2" tabindex="0" hidden><pre id="md"></pre></div><div id="v3" class="paper" role="tabpanel" aria-labelledby="t3" tabindex="0" hidden><div id="swatches"></div></div>
-<div class="strip" id="strip" aria-hidden="true"></div><dl class="facts" id="facts"></dl><div class="row"><button class="btn sm" type="button" id="mode" aria-pressed="false">Try it in the dark</button><button class="btn sm" type="button" data-copy="md"><span>Copy DESIGN.md</span></button><span>Seed <span id="seed">1</span></span></div></div>
-<form class="box f-b" id="studio-form"><div><label for="brief">Your brief</label><textarea id="brief" rows="3" maxlength="300">${PRESETS[0]}</textarea></div>
-<div><span class="lab" id="chips">Or borrow one of ours</span><div class="chips" role="group" aria-labelledby="chips">${PRESETS.map((p) => `<button type="button" data-brief="${esc(p)}">${esc(p.replace(/^A (small )?/, "").replace(/^./, (c) => c.toUpperCase()))}</button>`).join("")}</div></div>
-<div><label for="temperament">Temperament</label><select id="temperament"><option value="">Let the brief decide</option>${Object.entries(D.TEMPERAMENTS).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join("")}</select></div>
-<div><label for="brand">Brand color <span class="hint">if you have one</span></label><input id="brand" maxlength="7" placeholder="#0f766e" autocomplete="off" spellcheck="false"></div>
-<div class="row"><button class="btn">Design it</button><button class="btn w" type="button" id="another">Another one</button></div><p class="status" id="studio-status" role="status"></p></form></div></div></section>
+<section class="s"><div class="wrap"><div class="head"><h2>Same brief, six sheets</h2><p>All for one small museum of lighthouses. It doesn't exist, but somebody really ought to. Pick a sheet and we'll put it on the pad.</p></div>
+<div class="floor">${range.map((d, i) => `<button type="button" style="--r:${[-1.6, .9, -.5, 1.4, -1.1, .7][i]}deg" data-pick="${esc(JSON.stringify({ brief: RANGE_BRIEF, seed: d.seed }))}"><span class="frame" style="background:${d.background}"></span><span class="t">${D.TEMPERAMENTS[d.temperament].name}<span>${d.layout}</span></span></button>`).join("")}</div></div></section>
 
-<section class="s f-a"><div class="wrap"><div class="head"><h2>One brief, six answers</h2><div class="txt"><p>All for the same small museum of lighthouses, which doesn't exist but really should. Pick one to open it in the studio.</p><div class="row"><button class="btn w sm" type="button" data-slide="-1">Back</button><button class="btn w sm" type="button" data-slide="1">Next</button></div></div></div></div>
-<div class="rail" id="rail" role="group" aria-label="Six designs">${range.map((d) => `<button type="button" data-pick="${esc(JSON.stringify({ brief: RANGE_BRIEF, seed: d.seed, temperament: "" }))}"><span class="frame" style="display:block;background:${d.background}"></span><span class="t">${D.TEMPERAMENTS[d.temperament].name}<span>${d.layout}</span></span></button>`).join("")}</div></section>
+<section class="s sheetish" id="proof"><div class="wrap"><div class="head"><h2>We also mark homework</h2><p>When your agent has finished building, it can send the page back to be checked. Here's what we did to the usual one. The notes are the tool's own.</p></div>
+<div class="proof"><figure><div class="frame" role="img" aria-label="The usual AI page, with five problems circled in red pencil"></div><svg viewBox="0 0 1200 750" aria-hidden="true">${proof.map((f, i) => `<path d="${MARKS[f.id][0]}"/><text x="${MARKS[f.id][1]}" y="${MARKS[f.id][2]}">${i + 1}</text>`).join("")}</svg></figure><ol class="notes">${proof.map((f) => `<li><div><strong>${esc(f.message)}</strong> ${esc(f.fix)}</div></li>`).join("")}</ol></div>
+<div class="own"><form id="audit-form"><h3>Hand yours in</h3><p>It reads the source, not the finished picture, so your agent should still look at a screenshot.</p><br><label for="source">Paste your HTML or CSS</label><textarea id="source" rows="11" spellcheck="false">${esc(SAMPLE)}</textarea><button class="btn">Check this page</button></form><div id="audit-out" role="status"><h3>Your marks go here</h3><p>You'll get three scores and a list of what to fix, with line numbers.</p></div></div></div></section>
 
-<section class="s f-b"><div class="wrap"><div class="head"><h2>What actually happens</h2></div><ol class="steps">${HOW.map(([t, p], i) => `<li><svg viewBox="0 0 100 100" aria-hidden="true">${SHAPES[i]}</svg><h3>${t}</h3><p>${p}</p></li>`).join("")}</ol></div></section>
+<section class="s"><div class="wrap two"><h2>What your agent does with it</h2><ol class="steps">${HOW.map(([t, p]) => `<li><h3>${t}</h3><p>${p}</p></li>`).join("")}</ol></div></section>
 
-<section class="s f-c"><div class="wrap two"><h2>Rule one: no purple gradients</h2><div class="txt"><p class="lede">We had one here. It was lovely. It also made this page look exactly like a page we'd already made, which was awkward, given the name.</p><p>Left alone, AI makes the same page every time. So we ban the usual suspects by name. If your brand really is purple, it wins, and we'll keep our opinions to ourselves.</p><ul class="bans" aria-label="Also banned"><li>Three identical cards</li><li>Emoji as icons</li><li>Glass panels</li><li>Floating blobs</li><li>Invented testimonials</li><li>Centered everything</li></ul></div></div></section>
+<section class="s" id="connect"><div class="wrap two"><div class="txt"><h2>Leave the pad on its desk</h2><p class="lede">Copying a line works fine for one site. If you build them for a living, connect it once and your agent can tear off its own sheets.</p><p><a href="/docs">Read the docs</a></p></div>
+<div class="con tabs"><div class="tabbar" role="tablist" aria-label="Your tool">${CONNECT(base).map(([n], i) => `<button role="tab" type="button" id="c${i}" aria-controls="p${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${n}</button>`).join("")}</div>${CONNECT(base).map(([n, c, p], i) => `<div id="p${i}" role="tabpanel" aria-labelledby="c${i}"${i ? " hidden" : ""}><p>${p}</p><pre id="k${i}">${esc(c)}</pre><button class="btn" type="button" data-copy="k${i}"><span>Copy</span></button></div>`).join("")}</div></div></section>
 
-<section class="s"><div class="wrap"><div class="head"><h2>Have a page checked</h2><p>We've left you an example. It's made up, though we suspect we've all met it.</p></div><div class="audit"><form class="box f-hero" id="audit-form"><label for="source">HTML or CSS</label><textarea id="source" rows="13" spellcheck="false">${esc(SAMPLE)}</textarea><button class="btn">Check it</button></form><div class="box white" id="audit-out" role="status"><h3>The verdict goes here</h3><p>Three scores, then a list of what's wrong and how to fix it. We're thorough, but we try to be nice about it.</p></div></div></div></section>
-
-<section class="s f-d" id="connect"><div class="wrap two"><div class="txt"><h2>Connect it once</h2><p class="lede">Pasting the sentence is enough for one site. If you do this for a living, add the MCP server and your agent will have it to hand every time.</p><p><a href="/docs">Read the docs</a></p></div>
-<div class="con tabs"><div class="tabbar" role="tablist" aria-label="Your tool">${CONNECT(base).map(([n], i) => `<button role="tab" type="button" id="c${i}" aria-controls="p${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${n}</button>`).join("")}</div>${CONNECT(base).map(([n, c, p], i) => `<div id="p${i}" role="tabpanel" aria-labelledby="c${i}"${i ? " hidden" : ""}><p>${p}</p><pre id="k${i}">${esc(c)}</pre><button class="btn w sm" type="button" data-copy="k${i}"><span>Copy</span></button></div>`).join("")}</div></div></section>
-
-<section class="s f-hero"><div class="wrap two"><h2>Reasonable questions</h2><div>${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></div></section>`;
+<section class="s"><div class="wrap two"><h2>Fair questions</h2><div class="faq">${FAQ.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</div></div></section>`;
 const landingMd = (base) => `# ${SITE.name}: ${SITE.tagline}\n\n${SITE.name} gives an AI agent a design direction before it writes any CSS: layout, type, color and one signature idea. Free, open source, no account.\n\nStart: read ${base}/skill.md, or connect the MCP server at ${base}/mcp\n\n## What happens\n${HOW.map(([t, p], i) => `${i + 1}. **${t}.** ${p}`).join("\n")}\n\n## Tools\n${TOOLS.map((t) => `- \`${t.name}\`: ${t.title}`).join("\n")}\n\n## Questions\n${FAQ.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}\n`;
 
 export const pageMarkdown = (p, base) => p.md ? p.md.replaceAll("{{base}}", base) : landingMd(base);
@@ -122,9 +123,9 @@ export function renderPage(page, base) {
   const body = home ? landing(base) : `<div class="wrap doc">${toc.length > 3 ? `<aside><nav aria-label="On this page"><p class="eye">On this page</p>${toc.map((t) => `<a href="#${anchor(t)}">${esc(t)}</a>`).join("")}</nav></aside>` : "<div></div>"}<article>${markdown(src)}${p.form ? FORM : ""}</article></div>`;
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><meta name="description" content="${esc(p.description)}">
-${page ? `<link rel="canonical" href="${base}${p.path}"><link rel="alternate" type="text/markdown" href="${base}${home ? "/index" : p.path}.md">` : '<meta name="robots" content="noindex">'}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(p.description)}"><meta property="og:type" content="website"><meta name="theme-color" content="#f7b5d0">
-<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin><style>${CSS}</style><script type="module" src="/app.js"></script></head>
-<body><a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap"><a class="brand" href="/">${MARK}not a template</a><nav aria-label="Main" style="display:contents"><a class="opt" href="/#studio">Studio</a><a class="opt" href="/docs">Docs</a><a class="opt" href="/about">About</a><a class="btn sm" href="/#connect">Connect</a></nav></div></header>
+${page ? `<link rel="canonical" href="${base}${p.path}"><link rel="alternate" type="text/markdown" href="${base}${home ? "/index" : p.path}.md">` : '<meta name="robots" content="noindex">'}<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(p.description)}"><meta property="og:type" content="website"><meta name="theme-color" content="#0c4037">
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin><style>${CSS}</style><script type="module" src="/app.js"></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap"><a class="brand" href="/" aria-label="Not A Template, home">not a <s>template</s></a><nav aria-label="Main"><a class="keep" href="/docs">Docs</a><a href="/about">About</a><a href="/contact">Contact</a><a class="keep" href="/#connect">Connect</a></nav></div><div class="ruler" aria-hidden="true"><span id="ruler"></span><em id="width"></em></div></header>
 <main id="main">${curly(body)}</main>
-<footer><div class="wrap"><p class="lede">Made by the people at mostly human. It's software for software, which we realize is getting out of hand.</p><ul>${CONTENT.map((c) => `<li><a href="${c.path}">${c.title}</a></li>`).join("")}<li><a href="${SITE.repo}">Source code</a></li><li><a href="/llms.txt">llms.txt</a></li></ul><div class="row"><button class="btn w sm" type="button" data-shuffle>Change our outfit</button><small>${SITE.company.name}, KvK ${SITE.company.kvk}</small></div></div><p class="big" aria-hidden="true">not a template</p></footer></body></html>`;
+<footer><div class="wrap"><p class="lede">Made by the people at mostly human. It's software for software, which we realize is getting out of hand.</p><ul>${CONTENT.map((c) => `<li><a href="${c.path}">${c.title}</a></li>`).join("")}<li><a href="${SITE.repo}">Source code</a></li><li><a href="/llms.txt">llms.txt</a></li></ul><small>${SITE.company.name}, KvK ${SITE.company.kvk}</small></div></footer></body></html>`;
 }
