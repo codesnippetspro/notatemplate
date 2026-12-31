@@ -1,0 +1,118 @@
+// The whole service: site, HTTP API, MCP and discovery files. Runs on Cloudflare Workers.
+import { SITE } from "./config.js";
+import { handleMcp } from "./mcp.js";
+import { TOOLS, callTool } from "./tools.js";
+import { direction } from "./engine/generate.js";
+import { renderPage, pageMarkdown, PAGES, SKILL } from "./site/pages.js";
+import FONTS from "./site/fonts.json" with { type: "json" };
+
+const MAX_BODY = 1_100_000;
+const CORS = { "access-control-allow-origin": "*" };
+const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(body, null, 1), { status, headers: { "content-type": "application/json; charset=utf-8", ...CORS, ...extra } });
+const text = (body, type = "text/plain", status = 200, extra = {}) => new Response(body, { status, headers: { "content-type": `${type}; charset=utf-8`, ...CORS, ...extra } });
+const DAY = { "cache-control": "public, max-age=3600" };
+
+async function readBody(request) {
+  if (Number(request.headers.get("content-length")) > MAX_BODY) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader(), parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if ((size += value.length) > MAX_BODY) { await reader.cancel(); return null; }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size);
+  let o = 0; for (const p of parts) { all.set(p, o); o += p.length; }
+  return new TextDecoder().decode(all);
+}
+const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+/** Does the client prefer markdown to HTML? */
+function wantsMarkdown(accept) {
+  const q = (t) => { const m = (accept || "").split(",").map((x) => x.trim().split(";")).find((x) => x[0].trim() === t); return m ? Number((m.find((p) => p.trim().startsWith("q=")) || "q=1").split("=")[1]) || 0 : -1; };
+  return q("text/markdown") > 0 && q("text/markdown") >= q("text/html");
+}
+
+const openapi = (base) => ({
+  openapi: "3.1.0", info: { title: `${SITE.name} API`, version: SITE.version, description: "Free, no key. Every operation is also an MCP tool." }, servers: [{ url: base }],
+  paths: Object.fromEntries(TOOLS.map((t) => [`/api/${t.name}`, { post: { operationId: t.name, summary: t.title, description: t.description, requestBody: { required: true, content: { "application/json": { schema: t.inputSchema } } }, responses: { 200: { description: "text is markdown for a model to read; data is the same result as JSON.", content: { "application/json": { schema: { type: "object", properties: { text: { type: "string" }, data: { type: "object" } } } } } }, 400: { description: "The error says what to change." } } } }])),
+});
+const llms = (base) => `# ${SITE.name}\n\n> ${SITE.tagline}. Free, open source, no account or key.\n\nAgents: before building any interface, get a direction from here.\n\n- MCP (Streamable HTTP, no auth): ${base}/mcp\n- No MCP? GET ${base}/direction.md?brief=your+brief&seed=1 returns a complete DESIGN.md\n- HTTP API: ${base}/openapi.json\n- Skill file: ${base}/skill.md\n\n## Tools\n${TOOLS.map((t) => `- ${t.name}: ${t.description}`).join("\n")}\n\n## Pages\n${PAGES.map((p) => `- [${p.title}](${base}${p.path === "/" ? "/index" : p.path}.md): ${p.description}`).join("\n")}\n`;
+
+async function contact(request, env) {
+  const raw = await readBody(request);
+  if (raw === null || raw.length > 20000) return json({ error: "That message is too long." }, 413);
+  let f; try { f = JSON.parse(raw); } catch { return json({ error: "Send JSON." }, 400); }
+  const s = (k, n) => String(f?.[k] ?? "").trim().slice(0, n), email = s("email", 200), name = s("name", 100).replace(/[\r\n]+/g, " "), message = s("message", 5000);
+  if (s("website", 10)) return json({ ok: true }); // honeypot: people cannot see this field
+  if (!name) return json({ error: "Please add your name.", field: "name" }, 400);
+  if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(email)) return json({ error: "That email address looks incomplete.", field: "email" }, 400);
+  if (message.length < 10) return json({ error: "Please write a little more, so we can be useful.", field: "message" }, 400);
+  if (env.CONTACT_LIMIT) { const { success } = await env.CONTACT_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return json({ error: "That is a lot of messages. Please try again in a minute." }, 429); }
+  // Never pretend a message was delivered.
+  if (!env.EMAIL || !env.CONTACT_TO || !env.CONTACT_FROM) return json({ error: "The form is not connected to a mailbox yet, so nothing was sent." }, 503);
+  try { await env.EMAIL.send({ to: env.CONTACT_TO, from: env.CONTACT_FROM, replyTo: email, subject: `${SITE.name} contact form: ${name}`, text: `${message}\n\nFrom: ${name} <${email}>` }); }
+  catch (e) { console.error("contact send failed", e?.message); return json({ error: "Our mail server refused that. Your message was not sent, sorry." }, 502); }
+  return json({ ok: true });
+}
+
+export default {
+  async fetch(request, env = {}) {
+    const res = await route(request, env);
+    // Preview addresses stay out of search engines. A real domain is indexed as normal.
+    if (!new URL(request.url).hostname.endsWith(".workers.dev")) return res;
+    const copy = new Response(res.body, res);
+    copy.headers.set("x-robots-tag", "noindex");
+    return copy;
+  },
+};
+async function route(request, env) {
+    const url = new URL(request.url), base = url.origin, path = url.pathname.replace(/(.)\/+$/, "$1"), get = request.method === "GET" || request.method === "HEAD";
+    if (path === "/mcp") return handleMcp(request, readBody);
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, accept", "access-control-max-age": "86400" } });
+    if (path === "/api/contact") return request.method === "POST" ? contact(request, env) : json({ error: "Use POST." }, 405, { allow: "POST" });
+
+    if (path === "/direction.md" || path === "/api/theme") {
+      if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
+      const q = Object.fromEntries(url.searchParams), args = {};
+      for (const k of ["brief", "seed", "temperament", "kind", "brand_color"]) if (q[k]) args[k] = q[k];
+      const r = callTool("get_direction", args);
+      if (r.error) return path === "/direction.md" ? text(r.error + "\n", "text/plain", 400) : json({ error: r.error }, 400);
+      if (path === "/direction.md") return text(r.text, "text/markdown", 200, DAY);
+      const d = direction(args), fam = [d.pairing.d, d.pairing.b, d.pairing.m];
+      return json({ ...r.data, layoutId: d.layout.id, signatureId: d.signature.id, surfaceId: d.surface.id, markdown: r.text, sections: d.sections.map(({ name, variant }) => ({ name, variant })), fonts: Object.fromEntries(["display", "body", "mono"].map((k, i) => [k, { family: fam[i], files: FONTS[fam[i]] || [] }])), radius: d.shape.radius }, 200, DAY);
+    }
+    if (path.startsWith("/api/")) {
+      const name = path.slice(5);
+      if (!TOOLS.some((t) => t.name === name)) return json({ error: `No such endpoint. Try: ${TOOLS.map((t) => t.name).join(", ")}.` }, 404);
+      if (request.method !== "POST") return json({ error: "Use POST with a JSON body.", schema: TOOLS.find((t) => t.name === name).inputSchema }, 405, { allow: "POST" });
+      const raw = await readBody(request);
+      if (raw === null) return json({ error: "Body is too large." }, 413);
+      let args; try { args = JSON.parse(raw || "{}"); } catch { return json({ error: "Body is not valid JSON." }, 400); }
+      const r = Array.isArray(args) || !args || typeof args !== "object" ? { error: "Send a JSON object." } : callTool(name, args);
+      return r.error ? json({ error: r.error }, 400) : json(r);
+    }
+    if (!get) return text("Method not allowed\n", "text/plain", 405, { allow: "GET, HEAD" });
+
+    const card = { name: SITE.slug, title: SITE.name, description: SITE.tagline, version: SITE.version, serverInfo: { name: SITE.slug, version: SITE.version }, transport: { type: "streamable-http", endpoint: `${base}/mcp` }, authentication: { required: false }, tools: TOOLS.map(({ name, description }) => ({ name, description })) };
+    switch (path) {
+      case "/openapi.json": return json(openapi(base), 200, DAY);
+      case "/llms.txt": return text(llms(base), "text/plain", 200, DAY);
+      case "/llms-full.txt": return text(PAGES.map((p) => pageMarkdown(p, base)).join("\n\n---\n\n"), "text/plain", 200, DAY);
+      case "/skill.md": case `/.well-known/agent-skills/${SITE.slug}/SKILL.md`: return text(SKILL(base), "text/markdown", 200, DAY);
+      case "/.well-known/agent-skills/index.json": return json({ $schema: "https://schemas.agentskills.io/discovery/0.2.0/schema.json", skills: [{ name: SITE.slug, type: "skill-md", description: SITE.tagline, url: `${base}/.well-known/agent-skills/${SITE.slug}/SKILL.md`, digest: `sha256:${await sha256(SKILL(base))}` }] }, 200, DAY);
+      case "/.well-known/mcp/server-card.json": case "/.well-known/mcp.json": return json(card, 200, DAY);
+      case "/.well-known/api-catalog": return new Response(JSON.stringify({ linkset: [{ anchor: `${base}/api`, "service-desc": [{ href: `${base}/openapi.json`, type: "application/json" }], "service-doc": [{ href: `${base}/docs`, type: "text/html" }] }] }), { headers: { "content-type": "application/linkset+json", ...CORS } });
+      case "/robots.txt": return text(`User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`);
+      case "/sitemap.xml": return text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${PAGES.map((p) => `<url><loc>${base}${p.path}</loc><lastmod>${SITE.updated}</lastmod></url>`).join("")}</urlset>`, "application/xml");
+    }
+    const md = path.endsWith(".md"), want = md ? path.slice(0, -3).replace(/^\/index$/, "/") : path, page = PAGES.find((p) => p.path === want);
+    if (page && (md || wantsMarkdown(request.headers.get("accept")))) return text(pageMarkdown(page, base), "text/markdown", 200, { vary: "Accept", ...DAY });
+    if (!page && env.ASSETS) { const a = await env.ASSETS.fetch(request); if (a.status !== 404) return a; }
+    return new Response(renderPage(page || null, base), { status: page ? 200 : 404, headers: {
+      "content-type": "text/html; charset=utf-8", vary: "Accept", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+      link: `<${base}/llms.txt>; rel="describedby"; type="text/plain", <${base}/.well-known/api-catalog>; rel="api-catalog", <${base}/openapi.json>; rel="service-desc"`,
+    } });
+}

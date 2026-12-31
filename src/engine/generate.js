@@ -1,0 +1,133 @@
+// Brief in, complete design direction out. Same brief + seed = same result.
+import { makePalette, hexToOklch, paletteCss } from "./color.js";
+import { typeScale, typeCss, spaceScale } from "./type.js";
+import * as D from "./data.js";
+
+export function hash(str) {
+  let h = 2166136261;
+  for (const ch of String(str)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+export function rng(seed) {
+  let a = hash(seed);
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const pick = (r, list) => list[Math.floor(r() * list.length)];
+const suited = (list, temperament) => list.filter((x) => x.t.includes(temperament));
+const hasWord = (text, w) => new RegExp(`(^|[^a-z])${w.replace(/[^a-z0-9]+/g, "[^a-z0-9]+")}(s|es)?($|[^a-z])`, "i").test(text);
+const score = (text, words) => words.reduce((n, w) => n + (hasWord(text, w) ? 1 + w.length / 20 : 0), 0);
+
+function best(text, table) {
+  return Object.entries(table).map(([id, v]) => [id, score(text, v.words)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+}
+
+export function direction({ brief = "", seed = "1", temperament, kind, hue, brand_color, avoid_fonts = [] } = {}) {
+  brief = String(brief).slice(0, 2000);
+  const r = rng(`${brief.trim().toLowerCase()}|${seed}`);
+  const kinds = best(brief, D.KINDS);
+  const k = D.KINDS[kind] ? kind : kinds[0]?.[0] || "landing";
+
+  let temp = D.TEMPERAMENTS[temperament] ? temperament : null;
+  if (!temp) {
+    const ranked = best(brief, D.TEMPERAMENTS).slice(0, 3).map((x) => x[0]);
+    // Mostly follow the brief, but one time in four take a less obvious route.
+    temp = ranked.length && r() < 0.75 ? pick(r, ranked) : pick(r, Object.keys(D.TEMPERAMENTS));
+  }
+
+  let H = null, hueFrom = "seed", fixedChroma = null;
+  const own = brand_color ? hexToOklch(brand_color) : null;
+  if (brand_color && !own) return { error: "brand_color must be a hex color such as #0f766e." };
+  if (own) { H = own[2]; fixedChroma = own[1]; hueFrom = "brand_color"; }
+  else if (Number.isFinite(hue)) { H = hue; hueFrom = "hue"; }
+  else {
+    const named = Object.entries(D.HUE_WORDS).find(([w]) => hasWord(brief, w));
+    if (named) { H = named[1]; hueFrom = `the word "${named[0]}" in the brief`; }
+    else H = pick(r, D.OPEN_HUES);
+  }
+  const intensity = fixedChroma !== null ? (fixedChroma < 0.08 ? "muted" : fixedChroma < 0.15 ? "balanced" : "vivid")
+    : pick(r, { luxe: ["muted"], quiet: ["muted", "balanced"], brutal: ["vivid"], playful: ["vivid"], industrial: ["vivid", "balanced"] }[temp] || ["balanced", "vivid", "muted"]);
+  const palette = makePalette({ hue: H, intensity, scheme: pick(r, ["analogous", "split", "complement", "triad", "mono"]), neutral: pick(r, ["tinted", "warm", "cool", "pure"]) });
+
+  const banned = new Set(avoid_fonts.map((f) => String(f).toLowerCase()));
+  const fonts = suited(D.PAIRINGS, temp).filter((p) => !banned.has(p.d.toLowerCase()) && !banned.has(p.b.toLowerCase()));
+  const pairing = pick(r, fonts.length ? fonts : suited(D.PAIRINGS, temp));
+  const density = pick(r, suited(D.DENSITIES, temp)).id;
+  const ratio = pick(r, { luxe: [1.414, 1.5], brutal: [1.5, 1.618], quiet: [1.2, 1.25], technical: [1.2, 1.25] }[temp] || [1.25, 1.333, 1.414]);
+  const chosen = {
+    layout: pick(r, suited(D.LAYOUTS, temp)), shape: pick(r, suited(D.SHAPES, temp)), surface: pick(r, suited(D.SURFACES, temp)),
+    motion: pick(r, suited(D.MOTIONS, temp)), signature: pick(r, suited(D.SIGNATURES, temp)),
+  };
+  const sections = D.KINDS[k].sections.map((id) => {
+    const p = D.PATTERNS[id], [variant, how] = pick(r, p.v);
+    return { id, name: p.name, variant, how, note: p.note, avoid: p.avoid };
+  });
+  return {
+    seed: String(seed), brief, kind: k, temperament: temp, hueFrom, pairing, density, ...chosen, sections, palette,
+    type: typeScale({ base: density === "compact" ? 16 : density === "airy" ? 18 : 17, ratio }), space: spaceScale(4, density),
+    brandColorNote: own ? `The supplied ${brand_color} set the hue and strength. The brand token is ${palette.light.brand}, adjusted so text on it passes AA.` : undefined,
+  };
+}
+
+const slug = (f) => f.toLowerCase().replace(/ /g, "-");
+export function directionCss(d) {
+  const [sm, md, lg] = d.shape.radius;
+  const serif = /serif|garamond|fraunces|newsreader|gloock|bodoni|literata|slab|abril/i;
+  const fb = (f) => (serif.test(f) && !/sans/i.test(f) ? "Georgia, serif" : "system-ui, sans-serif");
+  return `${paletteCss(d.palette)}\n:root {\n  --font-display: "${d.pairing.d}", ${fb(d.pairing.d)};\n  --font-body: "${d.pairing.b}", ${fb(d.pairing.b)};\n  --font-mono: "${d.pairing.m}", ui-monospace, monospace;\n${typeCss(d.type)}\n${d.space.map((s) => `  --space-${s.name}: ${s.rem}rem;`).join("\n")}\n  --radius-sm: ${sm};\n  --radius-md: ${md};\n  --radius-lg: ${lg};\n}`;
+}
+
+export function directionMarkdown(d) {
+  const T = D.TEMPERAMENTS[d.temperament], list = (a) => a.map((x) => `- ${x}`).join("\n");
+  const worst = [...d.palette.contrast.light, ...d.palette.contrast.dark].sort((a, b) => a.ratio / a.needs - b.ratio / b.needs)[0];
+  return `# Design direction: ${T.name}, ${d.layout.name.toLowerCase()}, ${d.signature.name.toLowerCase()}
+
+Seed \`${d.seed}\`. ${D.KINDS[d.kind].name}. ${T.gist}
+${d.brief ? `\nBrief: ${d.brief}\n` : ""}
+## Commit to these
+- **Layout, ${d.layout.name}:** ${d.layout.rules.join(" ")}
+- **Signature, ${d.signature.name}:** ${d.signature.rule}
+- **Shape, ${d.shape.name}:** ${d.shape.rule}
+- **Surface, ${d.surface.name}:** ${d.surface.rule}
+- **Motion, ${d.motion.name}:** ${d.motion.rule}
+- **Copy:** ${D.VOICES[d.temperament]}
+
+## Type
+${d.pairing.d} for display, ${d.pairing.b} for body, ${d.pairing.m} for labels and code. ${d.pairing.why}
+Fontsource packages: ${[...new Set([d.pairing.d, d.pairing.b, d.pairing.m])].map((f) => `\`${slug(f)}\``).join(", ")}.
+
+| Token | Size | Line height | Tracking |
+| --- | --- | --- | --- |
+${d.type.steps.map((s) => `| --text-${s.name} | ${s.minPx} to ${s.maxPx}px | ${s.lineHeight} | ${s.tracking} |`).join("\n")}
+
+## Color
+Hue ${Math.round(d.palette.input.hue)}, ${d.palette.input.intensity}, chosen from ${d.hueFrom}. ${d.palette.contrast.light.length + d.palette.contrast.dark.length} pairs computed, ${d.palette.allPass ? "all pass" : "NOT all passing"}. Tightest: ${worst.pair} at ${worst.ratio}:1 (needs ${worst.needs}).${d.palette.note ? ` ${d.palette.note}` : ""}${d.brandColorNote ? ` ${d.brandColorNote}` : ""}
+
+## Sections
+${d.sections.map((s, i) => `${i + 1}. **${s.name}, ${s.variant}.** ${s.how} ${s.note} Avoid: ${s.avoid}`).join("\n")}
+
+## Tokens
+\`\`\`css
+${directionCss(d)}
+\`\`\`
+
+## Never
+${list(D.SLOP)}
+
+## Performance budget
+${list(D.PERF)}
+
+## Accessibility
+${list(D.A11Y)}
+
+## Before you call it done
+1. Render the page and take screenshots at 390px and 1440px wide, in light and dark.
+2. Look at them. Could this page belong to a different company if you swapped the logo? If yes, push the layout and the signature further.
+3. Check for horizontal scroll, clipped text, and focus outlines by tabbing through the page.
+4. Fix what you find, then look again. Two rounds is normal.
+`;
+}

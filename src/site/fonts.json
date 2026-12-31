@@ -1,0 +1,347 @@
+{
+ "Abril Fatface": [
+  {
+   "file": "abril-fatface-400.woff2",
+   "weight": "400"
+  }
+ ],
+ "Albert Sans": [
+  {
+   "file": "albert-sans.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Anton": [
+  {
+   "file": "anton-400.woff2",
+   "weight": "400"
+  }
+ ],
+ "Archivo": [
+  {
+   "file": "archivo.woff2",
+   "weight": "100 900",
+   "stretch": "62% 125%"
+  }
+ ],
+ "Atkinson Hyperlegible": [
+  {
+   "file": "atkinson-hyperlegible-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "atkinson-hyperlegible-700.woff2",
+   "weight": "700"
+  }
+ ],
+ "Barlow": [
+  {
+   "file": "barlow-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "barlow-700.woff2",
+   "weight": "700"
+  }
+ ],
+ "Barlow Condensed": [
+  {
+   "file": "barlow-condensed-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "barlow-condensed-700.woff2",
+   "weight": "700"
+  }
+ ],
+ "Big Shoulders Display": [
+  {
+   "file": "big-shoulders-display.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Bodoni Moda": [
+  {
+   "file": "bodoni-moda.woff2",
+   "weight": "400 900"
+  }
+ ],
+ "Bricolage Grotesque": [
+  {
+   "file": "bricolage-grotesque.woff2",
+   "weight": "200 800"
+  }
+ ],
+ "Chivo": [
+  {
+   "file": "chivo.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Chivo Mono": [
+  {
+   "file": "chivo-mono.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Cormorant Garamond": [
+  {
+   "file": "cormorant-garamond.woff2",
+   "weight": "300 700"
+  }
+ ],
+ "DM Mono": [
+  {
+   "file": "dm-mono-400.woff2",
+   "weight": "400"
+  }
+ ],
+ "DM Sans": [
+  {
+   "file": "dm-sans.woff2",
+   "weight": "100 1000"
+  }
+ ],
+ "DM Serif Display": [
+  {
+   "file": "dm-serif-display-400.woff2",
+   "weight": "400"
+  }
+ ],
+ "EB Garamond": [
+  {
+   "file": "eb-garamond.woff2",
+   "weight": "400 800"
+  }
+ ],
+ "Epilogue": [
+  {
+   "file": "epilogue.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Familjen Grotesk": [
+  {
+   "file": "familjen-grotesk.woff2",
+   "weight": "400 700"
+  }
+ ],
+ "Figtree": [
+  {
+   "file": "figtree.woff2",
+   "weight": "300 900"
+  }
+ ],
+ "Fraunces": [
+  {
+   "file": "fraunces.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Fredoka": [
+  {
+   "file": "fredoka.woff2",
+   "weight": "300 700"
+  }
+ ],
+ "Geist": [
+  {
+   "file": "geist.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Geist Mono": [
+  {
+   "file": "geist-mono.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Gloock": [
+  {
+   "file": "gloock-400.woff2",
+   "weight": "400"
+  }
+ ],
+ "Hanken Grotesk": [
+  {
+   "file": "hanken-grotesk.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "IBM Plex Mono": [
+  {
+   "file": "ibm-plex-mono-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "ibm-plex-mono-700.woff2",
+   "weight": "700"
+  }
+ ],
+ "IBM Plex Sans": [
+  {
+   "file": "ibm-plex-sans.woff2",
+   "weight": "100 700"
+  }
+ ],
+ "IBM Plex Serif": [
+  {
+   "file": "ibm-plex-serif-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "ibm-plex-serif-700.woff2",
+   "weight": "700"
+  }
+ ],
+ "Instrument Sans": [
+  {
+   "file": "instrument-sans.woff2",
+   "weight": "400 700"
+  }
+ ],
+ "Instrument Serif": [
+  {
+   "file": "instrument-serif-400.woff2",
+   "weight": "400"
+  }
+ ],
+ "JetBrains Mono": [
+  {
+   "file": "jetbrains-mono.woff2",
+   "weight": "100 800"
+  }
+ ],
+ "Jost": [
+  {
+   "file": "jost.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Karla": [
+  {
+   "file": "karla.woff2",
+   "weight": "200 800"
+  }
+ ],
+ "Libre Franklin": [
+  {
+   "file": "libre-franklin.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Literata": [
+  {
+   "file": "literata.woff2",
+   "weight": "200 900"
+  }
+ ],
+ "Martian Mono": [
+  {
+   "file": "martian-mono.woff2",
+   "weight": "100 800"
+  }
+ ],
+ "Newsreader": [
+  {
+   "file": "newsreader.woff2",
+   "weight": "200 800"
+  }
+ ],
+ "Nunito Sans": [
+  {
+   "file": "nunito-sans.woff2",
+   "weight": "200 1000"
+  }
+ ],
+ "Onest": [
+  {
+   "file": "onest.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Public Sans": [
+  {
+   "file": "public-sans.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Saira": [
+  {
+   "file": "saira.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Saira Condensed": [
+  {
+   "file": "saira-condensed-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "saira-condensed-700.woff2",
+   "weight": "700"
+  }
+ ],
+ "Schibsted Grotesk": [
+  {
+   "file": "schibsted-grotesk.woff2",
+   "weight": "400 900"
+  }
+ ],
+ "Source Serif 4": [
+  {
+   "file": "source-serif-4.woff2",
+   "weight": "200 900"
+  }
+ ],
+ "Space Mono": [
+  {
+   "file": "space-mono-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "space-mono-700.woff2",
+   "weight": "700"
+  }
+ ],
+ "Spline Sans Mono": [
+  {
+   "file": "spline-sans-mono.woff2",
+   "weight": "300 700"
+  }
+ ],
+ "Syne": [
+  {
+   "file": "syne.woff2",
+   "weight": "400 800"
+  }
+ ],
+ "Unbounded": [
+  {
+   "file": "unbounded.woff2",
+   "weight": "200 900"
+  }
+ ],
+ "Work Sans": [
+  {
+   "file": "work-sans.woff2",
+   "weight": "100 900"
+  }
+ ],
+ "Young Serif": [
+  {
+   "file": "young-serif-400.woff2",
+   "weight": "400"
+  }
+ ],
+ "Zilla Slab": [
+  {
+   "file": "zilla-slab-400.woff2",
+   "weight": "400"
+  },
+  {
+   "file": "zilla-slab-700.woff2",
+   "weight": "700"
+  }
+ ]
+}
