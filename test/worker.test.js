@@ -17,6 +17,7 @@ test("contact form only reports success when mail was sent", async () => {
   assert.equal((await post("/api/contact", m, {})).status, 503);
   const env = { CONTACT_TO: "t@x.co", CONTACT_FROM: "f@x.co", EMAIL: { send: async (e) => sent.push(e) } };
   assert.equal((await post("/api/contact", m, env)).status, 200); assert.equal(sent[0].replyTo, "a@b.co"); assert.ok(!/[\r\n]/.test(sent[0].subject));
+  await post("/api/contact", { ...m, topic: "bug" }, env); assert.match(sent[1].subject, /a bug/); await post("/api/contact", { ...m, topic: "<x>" }, env); assert.ok(!/<x>/.test(sent[2].subject + sent[2].text));
   assert.equal((await post("/api/contact", m, { ...env, EMAIL: { send: async () => { throw new Error("no"); } } })).status, 502);
 });
 test("the desk's ink is readable", async () => {
@@ -27,4 +28,8 @@ test("the marked page really earns every mark", async () => { assert.equal(((awa
 test("every page says who made it", async () => {
   for (const p of PAGES) { const h = await (await get(p.path)).text(); assert.ok(/class="by"[^>]*>By mostly human/.test(h) && /<footer>[\s\S]*mostly human/.test(h), p.path); }
   for (const p of ["/privacy", "/terms", "/legal"]) { const a = (await (await get(p)).text()).match(/<article>[\s\S]*<\/article>/)[0]; assert.match(a, /mostly human\./); assert.match(a, /Code Snippets B\.V\./); }
+});
+test("the footer has the version, and no email address", async () => {
+  const v = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../package.json", import.meta.url), "utf8")).version;
+  for (const p of PAGES) { const f = (await (await get(p.path)).text()).match(/<footer>[\s\S]*<\/footer>/)[0]; assert.ok(f.includes(`Version ${v}`) && !f.includes("@") && f.includes("© 2026 by"), p.path); }
 });

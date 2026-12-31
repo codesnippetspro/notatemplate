@@ -12,6 +12,6 @@ def text(t,x,y):
     for c in t: g=cm[ord(c)]; gs[g].draw(TransformPen(p,(k,0,0,-k,x,y))); x+=gs[g].width*k-2
     return p.getCommands(),x
 a,x1=text("not a ",76,46); b,x2=text("template",x1,46); W=round(x2+6)
-for n,ink,line in(("light","#16211e","#c4260f"),("dark","#f3f7e8","#ffd640")):
+for n,ink,line in(("light","#16211e","#c4260f"),("dark","#f3f7e8","#ffcc58")):
     open(f"public/brand/logo-{n}.svg","w").write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} 64" width="{W*4}" height="256" role="img" aria-label="Not A Template"><g>{FACE}</g><path fill="{ink}" d="{a}{b}"/><path fill="{line}" d="M{x1-1:.1f} 33.6h{x2-x1+1:.1f}v3.6H{x1-1:.1f}z"/></svg>')
 print(W)

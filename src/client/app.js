@@ -78,13 +78,32 @@ $("#audit-form")?.addEventListener("submit", async (e) => {
 
 $$(".tabs").forEach((g) => { const t = $$("[role=tab]", g), pick = (x) => t.forEach((y) => { const on = x === y; y.setAttribute("aria-selected", on); y.tabIndex = on ? 0 : -1; document.getElementById(y.getAttribute("aria-controls")).hidden = !on; }); t.forEach((x, i) => { x.addEventListener("click", () => pick(x)); x.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = t[(i + d + t.length) % t.length]; pick(n); n.focus(); } }); }); });
 
-$("#contact-form")?.addEventListener("submit", async (e) => {
-  e.preventDefault(); const f = e.target, out = $("#contact-status"), btn = $("button", f);
-  $$("[aria-invalid]", f).forEach((x) => x.removeAttribute("aria-invalid")); btn.disabled = true; say(out, "Sending...");
-  try {
-    const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(f))) }), j = await r.json();
-    if (r.ok) { f.reset(); const n = $("#helper"); if (n) n.src = "/brand/nat-done.webp"; say(out, "Got it, thank you. A person will reply, once they've found their glasses."); }
-    else { say(out, j.error); if (j.field) { f.elements[j.field].setAttribute("aria-invalid", "true"); f.elements[j.field].focus(); } }
-  } catch { say(out, "Your message wasn't sent. It's still here, so you can try again."); }
-  btn.disabled = false;
-});
+const form = $("#contact-form");
+if (form) {
+  const f = form.elements, out = $("#contact-status"), btn = $("button", form), stand = $(".stand"), says = $("#nat-says"), hint = $("#message-hint");
+  const mail = () => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim()), have = () => [!!f.name.value.trim(), mail(), f.message.value.trim().length >= 10], picked = () => $("[name=topic]:checked", form);
+  let nat = null, was = "";
+  const speak = (t) => { if (says.textContent !== t) say(says, t); };
+  const list = (force) => { const h = have(), t = picked(), n = { title: t ? t.nextElementSibling.textContent : "Notes", items: [["Name", h[0]], ["Email", h[1]], ["Message", h[2]]], length: Math.min(200, f.message.value.length) }, k = JSON.stringify([n.title, h, n.length >> 3]); if (force || k !== was) { was = k; nat?.note(n); } return h.every(Boolean); };
+  const SAY = { name: "Whatever you'd like us to call you is fine.", email: "Only so we can write back. There's no newsletter to end up on.", message: "Go ahead. I'll keep the notes." };
+  form.addEventListener("focusin", (e) => { nat?.look(e.target); const n = e.target.name; if (n === "message" ? !picked() : SAY[n]) speak(SAY[n].replace(/'/g, "\u2019")); });
+  form.addEventListener("focusout", (e) => { if (e.target === f.email && f.email.value.trim() && !mail()) speak("That email address looks unfinished. Without it we can\u2019t reply."); setTimeout(() => { if (!form.contains(document.activeElement)) nat?.look(null); }); });
+  form.addEventListener("change", (e) => { if (e.target.name === "topic") { say(hint, e.target.dataset.hint); speak(e.target.dataset.nat); nat?.nod(); list(); } });
+  let ready = false;
+  form.addEventListener("input", (e) => {
+    if (e.target.name === "topic") return; nat?.typing(); const all = list();
+    if (all && !ready) { nat?.nod(); speak(picked()?.value === "sheet" && !/\d/.test(f.message.value) ? "I don\u2019t see a sheet number in there yet. It\u2019s under the pad, next to the word Sheet." : "That\u2019s everything we need. Send it whenever you\u2019re ready."); } ready = all;
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); $$("[aria-invalid]", form).forEach((x) => x.removeAttribute("aria-invalid")); btn.disabled = true; say(out, "Sending..."); nat?.pleased(false);
+    try {
+      const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(form))) }), j = await r.json();
+      if (r.ok) { form.reset(); ready = false; say(hint, "Say what you need. A few sentences is plenty."); list(true); say(out, "Sent. Thank you."); speak("Your message is on its way to a person. They\u2019ll reply by email."); nat?.pleased(true); if (!nat) $("#nat-still").src = $("#nat-still").src.replace("sketch", "done"); }
+      else { say(out, j.error); speak(j.field ? "Almost. One thing needs another look." : "That didn\u2019t go through. Your message is still in the form."); if (j.field) { f[j.field].setAttribute("aria-invalid", "true"); f[j.field].focus(); speak("Almost. One thing needs another look."); } }
+    } catch { say(out, "Your message wasn\u2019t sent. It\u2019s still here, so you can try again."); speak("We couldn\u2019t reach the server. Check your connection and try again."); }
+    btn.disabled = false;
+  });
+  // The still picture is there from the start. The 3D version takes over once it's ready, if it can.
+  const live = async () => { try { const { mount } = await import("./nat3d.js"); nat = await mount($("#nat3d"), { still }); $("#nat3d").addEventListener("gone", () => { stand.classList.remove("live"); nat = null; }); list(true); stand.classList.add("live"); } catch { nat = null; } };
+  new IntersectionObserver((es, o) => { if (es.some((x) => x.isIntersecting)) { o.disconnect(); (window.requestIdleCallback || setTimeout)(live); } }).observe(stand);
+}

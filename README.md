@@ -16,7 +16,7 @@ Or connect the MCP server, which needs no key:
 claude mcp add --transport http not-a-template https://notatemplate.dev/mcp
 ```
 
-No AI runs on the server, there are no runtime dependencies, and it all fits in one Cloudflare Worker.
+No AI runs on the server, the server has no dependencies, and it all fits in one Cloudflare Worker. The robot on the contact page uses [three.js](https://threejs.org), which only that page loads.
 
 ## Run it
 
@@ -51,6 +51,7 @@ Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The s
 | `src/site/` | Pages, legal text, styles |
 | `public/brand/` | Logos and NaT the robot, in six poses |
 | `brand/nat.py` | NaT's 3D model, in code. Renders with `pip install bpy` |
+| `src/client/nat3d.js` | The moving NaT on the contact page. The model is `public/brand/nat-3d.glb.gz` |
 | `brand/logos.py` | Draws the mark and the logos |
 | `src/client/pad.js` | The tear-off pad |
 | `src/client/specimen.js` | The sketches on the pad |

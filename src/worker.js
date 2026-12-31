@@ -3,7 +3,7 @@ import { SITE } from "./config.js";
 import { handleMcp } from "./mcp.js";
 import { TOOLS, callTool } from "./tools.js";
 import { direction } from "./engine/generate.js";
-import { renderPage, pageMarkdown, PAGES, SKILL } from "./site/pages.js";
+import { renderPage, pageMarkdown, PAGES, SKILL, TOPICS } from "./site/pages.js";
 import FONTS from "./site/fonts.json" with { type: "json" };
 
 const MAX_BODY = 1_100_000;
@@ -44,7 +44,7 @@ async function contact(request, env) {
   const raw = await readBody(request);
   if (raw === null || raw.length > 20000) return json({ error: "That message is too long." }, 413);
   let f; try { f = JSON.parse(raw); } catch { return json({ error: "Send JSON." }, 400); }
-  const s = (k, n) => String(f?.[k] ?? "").trim().slice(0, n), email = s("email", 200), name = s("name", 100).replace(/[\r\n]+/g, " "), message = s("message", 5000);
+  const s = (k, n) => String(f?.[k] ?? "").trim().slice(0, n), email = s("email", 200), name = s("name", 100).replace(/[\r\n]+/g, " "), message = s("message", 5000), topic = TOPICS.find((t) => t.id === s("topic", 20))?.name;
   if (s("website", 10)) return json({ ok: true }); // honeypot: people cannot see this field
   if (!name) return json({ error: "Please add your name.", field: "name" }, 400);
   if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]{2,}$/.test(email)) return json({ error: "That email address looks incomplete.", field: "email" }, 400);
@@ -52,7 +52,7 @@ async function contact(request, env) {
   if (env.CONTACT_LIMIT) { const { success } = await env.CONTACT_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return json({ error: "Too many messages at once. Please try again in a minute." }, 429); }
   // Never pretend a message was delivered.
   if (!env.EMAIL || !env.CONTACT_TO || !env.CONTACT_FROM) return json({ error: `The form isn't connected to a mailbox yet, so nothing was sent. Please email ${SITE.company.email} instead.` }, 503);
-  try { await env.EMAIL.send({ to: env.CONTACT_TO, from: env.CONTACT_FROM, replyTo: email, subject: `${SITE.name} contact form: ${name}`, text: `${message}\n\nFrom: ${name} <${email}>` }); }
+  try { await env.EMAIL.send({ to: env.CONTACT_TO, from: env.CONTACT_FROM, replyTo: email, subject: `${SITE.name}${topic ? `, ${topic.toLowerCase()}` : ""}: ${name}`, text: `${message}\n\nFrom: ${name} <${email}>${topic ? `\nAbout: ${topic}` : ""}` }); }
   catch (e) { console.error("contact send failed", e?.message); return json({ error: "Your message wasn't sent, because our mail server refused it. Please email " + SITE.company.email + " instead." }, 502); }
   return json({ ok: true });
 }
