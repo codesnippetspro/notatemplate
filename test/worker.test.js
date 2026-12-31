@@ -10,7 +10,7 @@ test("our own pages pass our own audit", async () => {
   for (const p of PAGES) { const r = audit((await (await get(p.path)).text()).replace(/<textarea id="source"[\s\S]*?<\/textarea>/, '<textarea id="source" aria-label="x"></textarea>').replace(/<ol class="notes">[\s\S]*?<\/ol>/, "")); assert.deepEqual(r.findings.map((f) => `${f.id}: ${f.message}`), [], p.path); }
 });
 test("internal links resolve", async () => {
-  for (const p of PAGES) for (const [, href] of (await (await get(p.path)).text()).matchAll(/href="(\/[^"#?]*)/g)) if (!/^\/(fonts|icon)/.test(href)) assert.equal((await get(href)).status, href === "/direction.md" ? 400 : 200, `${p.path} -> ${href}`);
+  for (const p of PAGES) for (const [, href] of (await (await get(p.path)).text()).matchAll(/href="(\/[^"#?]*)/g)) if (!/^\/(fonts|icon|brand\/)/.test(href)) assert.equal((await get(href)).status, href === "/direction.md" ? 400 : 200, `${p.path} -> ${href}`);
 });
 test("contact form only reports success when mail was sent", async () => {
   const m = { name: "Ann\r\nBcc: x", email: "a@b.co", message: "Hello there friend" }, sent = [];
@@ -21,7 +21,7 @@ test("contact form only reports success when mail was sent", async () => {
 });
 test("the desk's ink is readable", async () => {
   const { INKS: k } = await import("../src/site/style.js"), { contrast } = await import("../src/engine/color.js");
-  for (const [a, b] of [["pale", "mat"], ["ink", "paper"], ["ink", "yellow"], ["ink", "pale"], ["red", "paper"]]) assert.ok(contrast(k[a], k[b]) >= 4.5, `${a} on ${b}`);
+  for (const [a, b] of [["pale", "mat"], ["ink", "paper"], ["ink", "yellow"], ["ink", "page"], ["soft", "page"], ["soft", "mist"], ["red", "page"], ["pale", "deep"], ["paper", "mat"]]) assert.ok(contrast(k[a], k[b]) >= 4.5, `${a} on ${b}`);
 });
 test("the marked page really earns every mark", async () => { assert.equal(((await (await get("/")).text()).match(/<ol class="notes">.*?<\/ol>/s)[0].match(/<li>/g) || []).length, 5); });
 test("every page says who made it", async () => {

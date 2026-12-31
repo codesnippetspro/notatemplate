@@ -4,6 +4,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const say = (el, t) => { if (el) el.textContent = t; };
 
+for (const b of $$("[data-hex]")) b.addEventListener("click", async () => { const t = $("span", b); try { await navigator.clipboard.writeText(b.dataset.hex); say(t, "Copied"); } catch { say(t, "Select to copy"); } setTimeout(() => say(t, b.dataset.hex), 1500); });
 for (const b of $$("[data-copy]")) b.addEventListener("click", async () => {
   const src = document.getElementById(b.dataset.copy), label = $("span", b) || b, old = label.textContent;
   try { await navigator.clipboard.writeText(src.textContent.trim()); say(label, "Copied"); } catch { getSelection().selectAllChildren(src); say(label, "Press copy"); }
@@ -27,21 +28,23 @@ const padEl = $("#pad");
 if (padEl) {
   const form = $("#brief-form"), brief = $("#brief"), temp = $("#temperament"), color = $("#brand"), base = padEl.dataset.base, back = $("#back"), over = $("#over"), tearBtn = $("#tear");
   let job = { brief: brief.value.trim(), temperament: "", brand_color: "" }, n = 0, dark = false, turned = false, run = 0;
+  const cast = $("#nat"), nat = (p) => { const u = `/brand/nat-${p}.webp`; if (cast.getAttribute("src") === u) return; cast.src = u; cast.classList.remove("hop"); void cast.offsetWidth; cast.classList.add("hop"); };
   const cache = new Map(), params = (i) => ({ ...job, seed: String(i) }), key = (i) => JSON.stringify(params(i));
   const get = (i) => { const k = key(i); if (!cache.has(k)) cache.set(k, theme(params(i)).catch((e) => { cache.delete(k); throw e; })); return cache.get(k); };
   const draw = async (el, i) => place(el, i ? specimen(await get(i), copyFor(job.brief), dark) : usual(copyFor(job.brief)));
   const link = () => { const q = new URLSearchParams(Object.entries(params(n)).filter(([, v]) => v)); return `${base}/direction.md?${q}`; };
   async function label() {
-    back.disabled = !n; padEl.dataset.n = n; $("#take").hidden = !n; $("#nudge").hidden = !!n;
-    if (!n) { say($("#caption"), "The usual"); say($("#detail"), "It's what you get if you don't ask for anything else."); $("#verso").textContent = "There's nothing on the back of this one. Nobody decided anything, which is rather the trouble with it."; return; }
+    back.disabled = !n; padEl.dataset.n = n; $("#take").hidden = !n;
+    nat(n ? "sketch" : "hello");
+    if (!n) { say($("#caption"), "The usual"); say($("#detail"), "It’s what everyone gets if they don’t ask for anything else. Pull the corner and I’ll draw you a better one."); $("#verso").textContent = "There's nothing on the back of this one. Nobody decided anything, which is rather the trouble with it."; return; }
     const t = await get(n), f = t.fonts.display.family === t.fonts.body.family ? t.fonts.body.family : `${t.fonts.display.family} and ${t.fonts.body.family}`;
     say($("#caption"), `Sheet ${n}: ${t.temperament}`); say($("#detail"), `${t.layout}, with ${t.signature.toLowerCase()}. Set in ${f}.`);
     say($("#line"), `Read ${link()} and build my site from it.`); say($("#verso"), t.markdown);
   }
-  const trouble = (e) => say($("#pad-status"), e?.known ? e.message : "We couldn't load the next sheet. Check your connection and try again.");
+  const trouble = (e) => { nat("lost"); say($("#pad-status"), e?.known ? e.message : "We couldn't load the next sheet. Check your connection and try again."); };
   const pad = createPad(padEl, { still, async onTear() { n++; await draw(pad.flat, n); await label(); say($("#pad-status"), ""); draw(pad.under, n + 1).catch(() => {}); } });
-  const flip = (on) => { turned = on; pad.turn(on); over.setAttribute("aria-pressed", on); say(over, on ? "Turn it back" : "Read the back"); $("#verso-box").inert = !on; if (on) $("#verso-box").focus({ preventScroll: true }); };
-  async function tear() { if (pad.busy) return; if (turned) flip(false); try { await draw(pad.under, n + 1); await pad.tear(); } catch (e) { trouble(e); } }
+  const flip = (on) => { turned = on; pad.turn(on); nat(on ? "check" : n ? "sketch" : "hello"); over.setAttribute("aria-pressed", on); say(over, on ? "Turn it back" : "Read the back"); $("#verso-box").inert = !on; if (on) $("#verso-box").focus({ preventScroll: true }); };
+  async function tear() { if (pad.busy) return; if (turned) flip(false); try { await draw(pad.under, n + 1); nat("tear"); await pad.tear(); } catch (e) { trouble(e); } }
   async function start(tearFirst) { const mine = ++run; if (turned) flip(false); n = 0; await draw(pad.flat, 0); await label(); try { await draw(pad.under, 1); if (mine !== run) return; if (tearFirst) { await new Promise((r) => setTimeout(r, still ? 0 : 650)); if (mine === run) await tear(); } } catch (e) { trouble(e); } }
   async function open(i) { ++run; if (turned) flip(false); try { await get(i); n = i; await draw(pad.flat, i); await label(); await pad.land(); draw(pad.under, i + 1).catch(() => {}); } catch (e) { trouble(e); } }
   // The corner goes through the pad itself, so make sure something is underneath first.
@@ -52,15 +55,16 @@ if (padEl) {
   const submit = () => { const b = brief.value.trim(), hex = color.value.trim(); if (!b) { say($("#pad-status"), "Tell us what you're making first. A few words will do."); return brief.focus(); } if (pad.busy) return; say($("#pad-status"), ""); job = { brief: b, temperament: temp.value, brand_color: hex && !hex.startsWith("#") ? "#" + hex : hex }; start(true); if (innerWidth < 960) padEl.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); };
   form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
   $$("[data-brief]").forEach((b) => b.addEventListener("click", () => { brief.value = b.dataset.brief; submit(); }));
-  start(false).then(() => { if (scrollY < 200) setTimeout(() => pad.hint(), 700); });
+  $("#take .btn").addEventListener("click", () => nat("done"));
+  start(false).then(() => { const kept = ["tear", "sketch", "check", "lost", "done"].map((p) => { const i = new Image(); i.src = `/brand/nat-${p}.webp`; return i; }); cast.kept = kept; if (scrollY < 200) setTimeout(() => pad.hint(), 700); });
 
   const near = (el, f) => new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); f(); } }, { rootMargin: "300px" }).observe(el);
   $$("[data-pick]").forEach((b) => { const p = JSON.parse(b.dataset.pick); near(b, async () => { try { place($(".frame", b), specimen(await theme(p), copyFor(p.brief), false)); } catch {} });
     b.addEventListener("click", () => { job = { brief: p.brief, temperament: "", brand_color: "" }; brief.value = p.brief; temp.value = color.value = ""; open(Number(p.seed)); $("#main").scrollIntoView({ behavior: still ? "auto" : "smooth" }); }); });
   near($("#proof"), () => place($("#proof .frame"), usual({ name: "Workflow" })));
 }
-// The ruler tells the truth about your window.
-const ruler = $("#ruler"); if (ruler) { const ink = () => { ruler.innerHTML = Array.from({ length: Math.floor(innerWidth / 100) }, (_, i) => `<b style="left:${(i + 1) * 100}px">${(i + 1) * 100}</b>`).join(""); say($("#width"), `${innerWidth} px`); }; ink(); addEventListener("resize", ink); }
+// The ruler tells the truth about the mat.
+const ruler = $("#ruler"); if (ruler) { const ink = () => { const w = Math.round(ruler.parentElement.clientWidth); ruler.innerHTML = Array.from({ length: Math.floor(w / 100) }, (_, i) => `<b style="left:${(i + 1) * 100}px">${(i + 1) * 100}</b>`).join(""); say($("#width"), `${w} px`); }; ink(); addEventListener("resize", ink); }
 
 $("#audit-form")?.addEventListener("submit", async (e) => {
   e.preventDefault(); const out = $("#audit-out"); out.innerHTML = "<p>Reading it...</p>";
@@ -79,7 +83,7 @@ $("#contact-form")?.addEventListener("submit", async (e) => {
   $$("[aria-invalid]", f).forEach((x) => x.removeAttribute("aria-invalid")); btn.disabled = true; say(out, "Sending...");
   try {
     const r = await fetch("/api/contact", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(f))) }), j = await r.json();
-    if (r.ok) { f.reset(); say(out, "Got it, thank you. A person will reply, once they've found their glasses."); }
+    if (r.ok) { f.reset(); const n = $("#helper"); if (n) n.src = "/brand/nat-done.webp"; say(out, "Got it, thank you. A person will reply, once they've found their glasses."); }
     else { say(out, j.error); if (j.field) { f.elements[j.field].setAttribute("aria-invalid", "true"); f.elements[j.field].focus(); } }
   } catch { say(out, "Your message wasn't sent. It's still here, so you can try again."); }
   btn.disabled = false;

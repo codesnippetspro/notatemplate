@@ -102,13 +102,23 @@ There's no AI on our side. A set of hand written design options, a color engine 
 
 ## What this site is built with
 
-The pad on the front page is the tool itself. Each sheet is a seed, and the text on the back is the exact file your agent would get. The paper is ordinary HTML cut into 22 strips, because that turned out to be enough for it to bend convincingly. The ruler at the top measures your actual window. Nobody asked for that.
+The pad on the front page is the tool itself. Each sheet is a seed, and the text on the back is the exact file your agent would get. The paper is ordinary HTML cut into 22 strips, because that turned out to be enough for it to bend convincingly. The ruler measures the actual mat, in case you were wondering. NaT, the robot, was modeled in code and rendered in Blender, and its file is in the repository with everything else.
 
 ## Credit where due
 
 The idea of giving agents a design file was already out there. [TypeUI](https://github.com/bergside/typeui) by Bergside, which is open source under the MIT license, was the starting point for our thinking. ${N} is written from scratch and contains none of its files. If you'd like a large collection of ready made styles, go and look at theirs.
 
 The typefaces come from [Fontsource](https://fontsource.org) and are open source, by designers considerably more patient than us.
+` },
+{ path: "/brand", title: "Brand assets", description: "Logos, colors, type and NaT the robot, ready to download.", md: `# Brand assets
+
+Logo: {{base}}/brand/logo-light.svg (light backgrounds), {{base}}/brand/logo-dark.svg (dark backgrounds). Mark: {{base}}/brand/mark.svg. All are also available as png.
+
+NaT, the robot, in six poses: {{base}}/brand/nat-hello.png, and the same with sketch, tear, check, lost or done. Also as webp. Everything at once: {{base}}/brand/not-a-template-brand-kit.zip
+
+Colors: mat green #12564a, ruler yellow #ffd640, pencil red #c4260f, ink #16211e, deep green #0c4037, mist #edf1e6, paper #ffffff.
+
+Type: Familjen Grotesk for text, Martian Mono for code.
 ` },
 { path: "/contact", title: "Contact", description: "A form that goes to a person.", form: true, md: `# Say hello
 

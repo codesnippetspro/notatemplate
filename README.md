@@ -49,6 +49,9 @@ Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The s
 | `src/tools.js` | The tool list shared by MCP and the HTTP API |
 | `src/mcp.js` | MCP server, 2026-07-28 and the older revisions |
 | `src/site/` | Pages, legal text, styles |
+| `public/brand/` | Logos and NaT the robot, in six poses |
+| `brand/nat.py` | NaT's 3D model, in code. Renders with `pip install bpy` |
+| `brand/logos.py` | Draws the mark and the logos |
 | `src/client/pad.js` | The tear-off pad |
 | `src/client/specimen.js` | The sketches on the pad |
 
