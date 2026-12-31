@@ -25,6 +25,6 @@ test("the desk's ink is readable", async () => {
 });
 test("the marked page really earns every mark", async () => { assert.equal(((await (await get("/")).text()).match(/<ol class="notes">.*?<\/ol>/s)[0].match(/<li>/g) || []).length, 5); });
 test("every page says who made it", async () => {
-  for (const p of PAGES) { const h = await (await get(p.path)).text(); assert.ok(/class="by"[^>]*>By mostly human/.test(h) && /<footer>[\s\S]*mostly human/.test(h) && !/Code Snippets/.test(h), p.path); }
-  for (const p of ["/privacy", "/terms", "/legal"]) assert.match((await (await get(p)).text()).match(/<article>[\s\S]*<\/article>/)[0], /mostly human\./);
+  for (const p of PAGES) { const h = await (await get(p.path)).text(); assert.ok(/class="by"[^>]*>By mostly human/.test(h) && /<footer>[\s\S]*mostly human/.test(h), p.path); }
+  for (const p of ["/privacy", "/terms", "/legal"]) { const a = (await (await get(p)).text()).match(/<article>[\s\S]*<\/article>/)[0]; assert.match(a, /mostly human\./); assert.match(a, /Code Snippets B\.V\./); }
 });

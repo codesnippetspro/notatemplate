@@ -7,7 +7,6 @@ export const SITE = {
   tagline: "Design direction for AI agents",
   version: "0.1.0",
   updated: "2026-12-31",
-  // Who runs the site. Fill in address, kvk and vat once the registered details
-  // for mostly human. are settled; the legal pages show them as soon as they exist.
-  company: { name: "mostly human.", url: "https://mostlyhuman.ai", email: "team@mostlyhuman.ai", address: "", kvk: "", vat: "" },
+  // Who runs the site. "name" is the trading name people see; "legal" is the registered company behind it.
+  company: { name: "mostly human.", url: "https://mostlyhuman.ai", email: "team@mostlyhuman.ai", legal: "Code Snippets B.V.", address: "Meulenspie 29, 4847 TK Teteringen, the Netherlands", kvk: "78264502", vat: "NL861323336B01" },
 };

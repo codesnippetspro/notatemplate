@@ -124,7 +124,7 @@ The short version: no accounts, no cookies, no analytics and no advertising. We'
 
 ## Who is responsible
 
-[${C.name}](${C.url})${C.address ? ` ${C.address}.` : ""}${C.kvk ? ` Chamber of Commerce number ${C.kvk}.` : ""} Write to [${C.email}](mailto:${C.email}) or use the [contact form](/contact).
+[${C.name}](${C.url}) is a trading name of ${C.legal}, which is responsible for the personal data described here.${C.address ? ` Its registered address is ${C.address}.` : ""}${C.kvk ? ` Chamber of Commerce number ${C.kvk}.` : ""} Write to [${C.email}](mailto:${C.email}) or use the [contact form](/contact).
 
 ## What we process, and why
 
@@ -158,7 +158,7 @@ If this page changes, the date at the top changes with it.
 
 Last updated ${SITE.updated}.
 
-These terms cover the website, the API and the MCP server run by [${C.name}](${C.url}) ("we"). By using them you agree to this page.
+These terms cover the website, the API and the MCP server run by [${C.name}](${C.url}), a trading name of ${C.legal} ("we"). By using them you agree to this page.
 
 ## What you get
 
@@ -198,7 +198,8 @@ Dutch law applies. Disputes go to the competent court in the Netherlands, unless
 
 | | |
 | --- | --- |
-| Made and run by | [${C.name}](${C.url}) |${C.address ? `
+| Made and run by | [${C.name}](${C.url}) |
+| Registered company | ${C.legal}, trading as ${C.name} |${C.address ? `
 | Address | ${C.address} |` : ""}${C.kvk ? `
 | Chamber of Commerce (KvK) | ${C.kvk} |` : ""}${C.vat ? `
 | VAT number | ${C.vat} |` : ""}
