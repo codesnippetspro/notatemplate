@@ -1,5 +1,6 @@
 import { SITE } from "../config.js";
 import { TOOLS } from "../tools.js";
+import * as D from "../engine/data.js";
 const N = SITE.name, C = SITE.company;
 const args = (t) => Object.entries(t.inputSchema.properties).map(([k, v]) => `| \`${k}\`${(t.inputSchema.required || []).includes(k) ? " (required)" : ""} | ${v.description || ""}${v.enum ? ` One of: ${v.enum.join(", ")}.` : ""} |`).join("\n");
 
@@ -68,7 +69,22 @@ curl {{base}}/api/check_contrast \\
 
 ## Seeds
 
-A seed is any word or number. The same brief and seed always give the same direction, so you can write it in a commit message and find your way back. Change the seed and you get a different one. There's no best seed. People have asked, and by people we mean us.
+Every direction comes from a brief and a seed. The same pair gives the same answer, so you can share one or come back to it. A different seed gives a different design, and a seed is any number or word you like, so you won't get to the end of them.
+
+Want a choice? \`compare_directions\` returns up to twelve that differ in layout, type and character. It also returns \`next_seed\`. Send that back as \`from_seed\` for a fresh set, as often as you like.
+
+## Keep one part, change the rest
+
+Pin any of these and leave the seed alone. Everything you didn't pin stays exactly as it was.
+
+| Pin | What it holds |
+| --- | --- |
+| \`layout\` | One of ${D.LAYOUTS.length} layouts: ${D.LAYOUTS.map((l) => l.id).join(", ")} |
+| \`background\` | light, dark or color |
+| \`signature\` | The one device that makes the page recognizable, out of ${D.SIGNATURES.length} |
+| \`type_pairing\` | One of ${D.PAIRINGS.length} font pairings |
+
+To go the other way, pin what you like and change the seed.
 
 ## The tools
 

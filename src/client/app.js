@@ -38,7 +38,7 @@ if (padEl) {
     nat(n ? "sketch" : "hello");
     if (!n) { say($("#caption"), "The usual"); say($("#detail"), "It’s what everyone gets if they don’t ask for anything else. Pull the corner and I’ll draw you a better one."); $("#verso").textContent = "There's nothing on the back of this one. Nobody decided anything, which is rather the trouble with it."; return; }
     const t = await get(n), f = t.fonts.display.family === t.fonts.body.family ? t.fonts.body.family : `${t.fonts.display.family} and ${t.fonts.body.family}`;
-    say($("#caption"), `Sheet ${n}: ${t.temperament}`); say($("#detail"), `${t.layout}, with ${t.signature.toLowerCase()}. Set in ${f}.`);
+    say($("#caption"), `Sheet ${n}: ${t.temperament}`); say($("#detail"), `${t.layout}, with ${t.signature.toLowerCase()}${t.groundId === "light" ? "" : t.groundId === "dark" ? ", dark first" : ", in full color"}. Set in ${f}.`);
     say($("#line"), `Read ${link()} and build my site from it.`); say($("#verso"), t.markdown);
   }
   const trouble = (e) => { nat("lost"); say($("#pad-status"), e?.known ? e.message : "We couldn't load the next sheet. Check your connection and try again."); };
@@ -59,8 +59,24 @@ if (padEl) {
   start(false).then(() => { const kept = ["tear", "sketch", "check", "lost", "done"].map((p) => { const i = new Image(); i.src = `/brand/nat-${p}.webp`; return i; }); cast.kept = kept; if (scrollY < 200) setTimeout(() => pad.hint(), 700); });
 
   const near = (el, f) => new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); f(); } }, { rootMargin: "300px" }).observe(el);
-  $$("[data-pick]").forEach((b) => { const p = JSON.parse(b.dataset.pick); near(b, async () => { try { place($(".frame", b), specimen(await theme(p), copyFor(p.brief), false)); } catch {} });
-    b.addEventListener("click", () => { job = { brief: p.brief, temperament: "", brand_color: "" }; brief.value = p.brief; temp.value = color.value = ""; open(Number(p.seed)); $("#main").scrollIntoView({ behavior: still ? "auto" : "smooth" }); }); });
+  // The wall: nine sheets at a time, for as long as anyone keeps asking.
+  const floor = $("#wall .floor"), wallFor = $("#wall-for"), style = $("#wall-style"), moreBtn = $("#more"); let wallPage = 0, wallRun = 0;
+  const hang = (b) => { const p = JSON.parse(b.dataset.pick); near(b, async () => { try { place($(".frame", b), specimen(await theme(p), copyFor(p.brief), false)); } catch {} });
+    b.addEventListener("click", () => { job = { brief: p.brief, temperament: p.temperament || "", brand_color: "" }; brief.value = p.brief; temp.value = job.temperament; color.value = ""; open(Number(p.seed)); $("#main").scrollIntoView({ behavior: still ? "auto" : "smooth" }); }); };
+  $$("[data-pick]").forEach(hang);
+  const card = (d) => { const b = document.createElement("button"); b.type = "button"; b.dataset.pick = JSON.stringify({ brief: d.brief, seed: d.seed, temperament: d.temperament }); b.innerHTML = `<span class="frame" style="background:${esc(d.background)}"></span><span class="t">${esc(d.style)}<span>${esc(d.layout)}</span></span><span class="b">${esc(d.brief)}</span>`; return b; };
+  async function fetchWall(page, fresh) {
+    const mine = wallFor.value ? brief.value.trim() : "", id = ++wallRun; if (wallFor.value && !mine) { say($("#wall-status"), "Tell us what you're making first, at the top of the page."); return; }
+    moreBtn.disabled = true; say($("#wall-status"), "Drawing...");
+    try {
+      const r = await fetch("/api/sheets?" + new URLSearchParams({ page: String(page), brief: mine, temperament: style.value })), j = await r.json(); if (id !== wallRun) return; if (!r.ok) throw new Error(j.error);
+      const cards = j.sheets.map(card); if (fresh) floor.replaceChildren(...cards); else floor.append(...cards); cards.forEach(hang); wallPage = page;
+      say($("#wall-status"), fresh ? "Nine new sheets." : `${floor.children.length} sheets so far. Plenty left.`);
+    } catch { if (id === wallRun) say($("#wall-status"), "We couldn't load more sheets. Check your connection and try again."); }
+    if (id === wallRun) moreBtn.disabled = false;
+  }
+  moreBtn.addEventListener("click", () => fetchWall(wallPage + 1));
+  for (const x of [wallFor, style]) x.addEventListener("change", () => fetchWall(0, true));
   near($("#proof"), () => place($("#proof .frame"), usual({ name: "Workflow" })));
 }
 // The ruler tells the truth about the mat.

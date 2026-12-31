@@ -18,7 +18,7 @@ export function rng(seed) {
   };
 }
 const pick = (r, list) => list[Math.floor(r() * list.length)];
-const suited = (list, temperament) => list.filter((x) => x.t.includes(temperament));
+const suited = (list, temperament) => list.filter((x) => D.suits(x, temperament));
 const hasWord = (text, w) => new RegExp(`(^|[^a-z])${w.replace(/[^a-z0-9]+/g, "[^a-z0-9]+")}(s|es)?($|[^a-z])`, "i").test(text);
 const score = (text, words) => words.reduce((n, w) => n + (hasWord(text, w) ? 1 + w.length / 20 : 0), 0);
 
@@ -26,7 +26,7 @@ function best(text, table) {
   return Object.entries(table).map(([id, v]) => [id, score(text, v.words)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
 }
 
-export function direction({ brief = "", seed = "1", temperament, kind, hue, brand_color, avoid_fonts = [] } = {}) {
+export function direction({ brief = "", seed = "1", temperament, kind, hue, brand_color, avoid_fonts = [], layout, signature, background, type_pairing } = {}) {
   brief = String(brief).slice(0, 2000);
   const r = rng(`${brief.trim().toLowerCase()}|${seed}`);
   const kinds = best(brief, D.KINDS);
@@ -47,27 +47,32 @@ export function direction({ brief = "", seed = "1", temperament, kind, hue, bran
   else {
     const named = Object.entries(D.HUE_WORDS).find(([w]) => hasWord(brief, w));
     if (named) { H = named[1]; hueFrom = `the word "${named[0]}" in the brief`; }
-    else H = pick(r, D.OPEN_HUES);
+    else H = pick(r, D.OPEN_HUES) + Math.round(r() * 12 - 6);
   }
   const intensity = fixedChroma !== null ? (fixedChroma < 0.08 ? "muted" : fixedChroma < 0.15 ? "balanced" : "vivid")
-    : pick(r, { luxe: ["muted"], quiet: ["muted", "balanced"], brutal: ["vivid"], playful: ["vivid"], industrial: ["vivid", "balanced"] }[temp] || ["balanced", "vivid", "muted"]);
+    : pick(r, { luxe: ["muted", "balanced"], carnival: ["vivid"], scholarly: ["muted", "balanced"], quiet: ["muted", "balanced"], brutal: ["vivid"], playful: ["vivid"], industrial: ["vivid", "balanced"] }[temp] || ["balanced", "vivid", "muted"]);
   const palette = makePalette({ hue: H, intensity, scheme: pick(r, ["analogous", "split", "complement", "triad", "mono"]), neutral: pick(r, ["tinted", "warm", "cool", "pure"]) });
 
   const banned = new Set(avoid_fonts.map((f) => String(f).toLowerCase()));
   const fonts = suited(D.PAIRINGS, temp).filter((p) => !banned.has(p.d.toLowerCase()) && !banned.has(p.b.toLowerCase()));
-  const pairing = pick(r, fonts.length ? fonts : suited(D.PAIRINGS, temp));
+  let pairing = pick(r, fonts.length ? fonts : suited(D.PAIRINGS, temp));
   const density = pick(r, suited(D.DENSITIES, temp)).id;
   const ratio = pick(r, { luxe: [1.414, 1.5], brutal: [1.5, 1.618], quiet: [1.2, 1.25], technical: [1.2, 1.25] }[temp] || [1.25, 1.333, 1.414]);
   const chosen = {
     layout: pick(r, suited(D.LAYOUTS, temp)), shape: pick(r, suited(D.SHAPES, temp)), surface: pick(r, suited(D.SURFACES, temp)),
     motion: pick(r, suited(D.MOTIONS, temp)), signature: pick(r, suited(D.SIGNATURES, temp)),
   };
+  const odds = r(), dark = D.GROUNDS[1].odds[temp] || 0, full = D.GROUNDS[2].odds[temp] || 0;
+  let ground = D.GROUNDS[odds < dark ? 1 : odds < dark + full ? 2 : 0];
+  // Pins replace one choice and leave the rest of the seed alone.
+  const pin = (list, id, was) => list.find((x) => x.id === id) || was;
+  chosen.layout = pin(D.LAYOUTS, layout, chosen.layout); chosen.signature = pin(D.SIGNATURES, signature, chosen.signature); ground = pin(D.GROUNDS, background, ground); pairing = pin(D.PAIRINGS, type_pairing, pairing);
   const sections = D.KINDS[k].sections.map((id) => {
     const p = D.PATTERNS[id], [variant, how] = pick(r, p.v);
     return { id, name: p.name, variant, how, note: p.note, avoid: p.avoid };
   });
   return {
-    seed: String(seed), brief, kind: k, temperament: temp, hueFrom, pairing, density, ...chosen, sections, palette,
+    seed: String(seed), brief, kind: k, temperament: temp, hueFrom, pairing, density, ground, ...chosen, sections, palette,
     type: typeScale({ base: density === "compact" ? 16 : density === "airy" ? 18 : 17, ratio }), space: spaceScale(4, density),
     brandColorNote: own ? `The supplied ${brand_color} set the hue and strength. The brand token is ${palette.light.brand}, adjusted so text on it passes AA.` : undefined,
   };
@@ -91,6 +96,7 @@ ${d.brief ? `\nBrief: ${d.brief}\n` : ""}
 ## Commit to these
 - **Layout, ${d.layout.name}:** ${d.layout.rules.join(" ")}
 - **Signature, ${d.signature.name}:** ${d.signature.rule}
+- **Background, ${d.ground.name.toLowerCase()}:** ${d.ground.rule}
 - **Shape, ${d.shape.name}:** ${d.shape.rule}
 - **Surface, ${d.surface.name}:** ${d.surface.rule}
 - **Motion, ${d.motion.name}:** ${d.motion.rule}
@@ -130,4 +136,15 @@ ${list(D.A11Y)}
 3. Check for horizontal scroll, clipped text, and focus outlines by tabbing through the page.
 4. Fix what you find, then look again. Two rounds is normal.
 `;
+}
+
+/** How many different designs there are before color, counting only combinations the picker can really make. */
+export function countDesigns() {
+  const lists = [D.PAIRINGS, D.LAYOUTS, D.SIGNATURES, D.SHAPES, D.SURFACES], total = lists.reduce((n, l) => n * l.length, D.GROUNDS.length), seen = new Uint8Array(total); let n = 0;
+  for (const t of Object.keys(D.TEMPERAMENTS)) {
+    const own = lists.map((l) => l.map((x, i) => (D.suits(x, t) ? i : -1)).filter((i) => i >= 0)), g = D.GROUNDS.map((x, i) => (!i || x.odds[t] ? i : -1)).filter((i) => i >= 0);
+    let keys = g; own.forEach((o, i) => { keys = keys.flatMap((k) => o.map((x) => k * lists[i].length + x)); });
+    for (const k of keys) if (!seen[k]) { seen[k] = 1; n++; }
+  }
+  return n;
 }

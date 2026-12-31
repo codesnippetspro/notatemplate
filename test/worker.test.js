@@ -33,7 +33,7 @@ test("the footer has the version, and no email address", async () => {
   const v = JSON.parse(await (await import("node:fs/promises")).readFile(new URL("../package.json", import.meta.url), "utf8")).version;
   for (const p of PAGES) { const f = (await (await get(p.path)).text()).match(/<footer>[\s\S]*<\/footer>/)[0]; assert.ok(f.includes(`Version ${v}`) && !f.includes("@") && f.includes("© 2026 by"), p.path); }
 });
-test("plain http goes to https on the real domain only", async () => {
-  const r = await worker.fetch(new Request("http://notatemplate.dev/docs?a=1"), {}); assert.equal(r.status, 308); assert.equal(r.headers.get("location"), "https://notatemplate.dev/docs?a=1");
-  assert.equal((await worker.fetch(new Request("http://localhost:8787/docs"), {})).status, 200);
+test("plain http goes to https, but not in local development", async () => {
+  const r = await worker.fetch(new Request("http://notatemplate.dev/docs?a=1", { headers: { "cf-visitor": '{"scheme":"http"}' } }), {}); assert.equal(r.status, 308); assert.equal(r.headers.get("location"), "https://notatemplate.dev/docs?a=1");
+  assert.equal((await worker.fetch(new Request("http://notatemplate.dev/docs"), {})).status, 200);
 });

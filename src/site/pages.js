@@ -1,9 +1,9 @@
 import { SITE } from "../config.js";
 import { CONTENT } from "./content.js";
 import { CSS, INKS } from "./style.js";
-import { TOOLS, callTool } from "../tools.js";
+import { TOOLS, wall } from "../tools.js";
 import { audit } from "../engine/audit.js";
-import { direction } from "../engine/generate.js";
+import { direction, countDesigns } from "../engine/generate.js";
 import * as D from "../engine/data.js";
 
 // Curly apostrophes in prose. Leaves tags, code and form fields alone.
@@ -31,9 +31,8 @@ export function markdown(src) {
 }
 
 export const PAGES = [{ path: "/", title: SITE.tagline, description: "Give your AI agent a design direction before it starts. Free, open source, by MCP or HTTP, with no account." }, ...CONTENT];
-const RANGE_BRIEF = "A small museum of lighthouses";
-const range = callTool("compare_directions", { brief: RANGE_BRIEF, count: 6 }).data.directions;
-const PRESETS = ["A repair shop for old synthesizers", "A bakery that opens at five in the morning", "Server monitoring for tired people", RANGE_BRIEF];
+const WALL = wall(), DESIGNS = countDesigns(), many = DESIGNS.toLocaleString("en-US");
+const PRESETS = ["A repair shop for old synthesizers", "A bakery that opens at five in the morning", "Server monitoring for tired people", "A small museum of lighthouses"];
 
 export const SKILL = (base) => `---
 name: ${SITE.slug}
@@ -46,7 +45,7 @@ license: MIT
 Free, no key. Use the MCP server at ${base}/mcp if it is connected. Otherwise use the web addresses below.
 
 1. **Check first.** If the project already has a design system or a DESIGN.md, follow that. Use only steps 4 and 5.
-2. **Get a direction.** Write a brief of one or two sentences: what it is, who it is for, the mood, any fixed brand color. Call \`get_direction\`, or fetch \`${base}/direction.md?brief=URL_ENCODED_BRIEF&seed=1\` (optional: \`&brand_color=%23e8431f\`, \`&kind=landing\`, \`&temperament=warm\`). If the user wants to choose, get three with different seeds and describe each in one sentence.
+2. **Get a direction.** Write a brief of one or two sentences: what it is, who it is for, the mood, any fixed brand color. Call \`get_direction\`, or fetch \`${base}/direction.md?brief=URL_ENCODED_BRIEF&seed=1\` (optional: \`&brand_color=%23e8431f\`, \`&kind=landing\`, \`&temperament=warm\`). Every seed is a new design, so there is always another one. If the user wants to choose, call \`compare_directions\` or get three to six with different seeds, and describe each in one sentence. If they like everything but one part, keep the seed and pin that part with \`layout\`, \`signature\`, \`background\` or \`type_pairing\`.
 3. **Save it as DESIGN.md and commit to it.** Follow the layout and signature rules literally. They are what stops the page looking like every other one. Do not average them with your usual habits. Write real copy for the real subject, and never invent testimonials, customers or numbers.
 4. **Audit.** Send the page source to \`audit_page\`, or POST \`{"source":"..."}\` to \`${base}/api/audit_page\`. Fix what it finds.
 5. **Look.** Take screenshots at 390px and 1440px wide, in light and dark. Ask: could this belong to a different company if the logo changed? If so, push the layout and the signature further. Repeat steps 4 and 5 once.
@@ -57,13 +56,15 @@ Do not send secrets or personal data in briefs. Keep keys out of any source you 
 const FAQ = [
   ["Is it really free?", "Yes. There's no AI running on our side, so it costs us very little. No account, no trial, and no email in three days asking if you've had a chance to look."],
   ["Will my site look like everyone else's?", "Not if your agent follows the direction. We do ban the usual suspects by name. If two people use the same brief and the same seed they'll get the same answer, which is a feature until you meet them."],
+  ["How many designs are there?", `${many} combinations of layout, type, background and signature, times however many colors you can tell apart. We don't keep them in a drawer. Each sheet is worked out when you ask for it, from your brief and a number, so another number is another design.`],
+  ["Can I keep one part and change the rest?", "Yes. Your agent can hold on to a layout, a type pairing, a background or a signature while everything else changes. Or keep the whole sheet and swap just the one thing that's bothering you."],
   ["I already have a brand.", "Good. Pass your brand color and it builds around that. If you have a whole design system, keep it and just use the audit."],
   ["Does the audit replace a designer?", "No. It catches things like missing labels, unreadable gray text and copy that could belong to absolutely anyone. It has never once asked us that. A designer would catch those too, and then ask what the page is for."],
   ["What happens to what I send?", "It's worked out in memory and forgotten. The privacy page has the details, and is shorter than you'd fear."],
 ];
 const HOW = [
   ["It reads the back of the sheet", "Every sheet has a design file on the back: layout, type, colors for light and dark, and one signature idea. Turn one over and have a look."],
-  ["It saves that as DESIGN.md", `So the decisions stay put while it works. They come from ${D.PAIRINGS.length} type pairings, ${D.LAYOUTS.length} layouts and ${D.SIGNATURES.length} signatures, picked to suit each other.`],
+  ["It saves that as DESIGN.md", `So the decisions stay put while it works. They come from ${D.LAYOUTS.length} layouts, ${D.PAIRINGS.length} type pairings and ${D.SIGNATURES.length} signatures, picked to suit each other and then given their own colors.`],
   ["It builds the page", "Your agent was already good at this part. We keep out of the way."],
   ["It gets checked", "The audit reads the page for clichés, access problems and slow bits, with line numbers. Then your agent fixes them, ideally without a speech about it."],
 ];
@@ -88,8 +89,9 @@ const MARKS = {
 const findings = audit(SAMPLE).findings;
 const proof = Object.keys(MARKS).map((id) => findings.find((f) => f.id === id)).filter(Boolean);
 const NAT = (pose, alt = "", cls = "", eager = false) => `<img${cls ? ` ${cls}` : ""} src="/brand/nat-${pose}.webp" width="720" height="720" alt="${alt}"${eager ? "" : ' loading="lazy"'}>`;
+const sheet = (d) => `<button type="button" data-pick="${esc(JSON.stringify({ brief: d.brief, seed: d.seed, temperament: d.temperament }))}"><span class="frame" style="background:${d.background}"></span><span class="t">${d.style}<span>${d.layout}</span></span><span class="b">${esc(d.brief)}</span></button>`;
 const landing = (base) => `<section class="desk"><div class="wrap">
-<div class="ask"><h1>Everyone's AI builds this page. Tear it off.</h1><p class="lede">${SITE.name} gives your AI agent an actual design to follow. Say what you're making and keep tearing until you like one. It's free.</p>
+<div class="ask"><h1>Everyone's AI builds this page. Tear it off.</h1><p class="lede">${SITE.name} gives your AI agent an actual design to follow. Say what you're making and keep tearing until you like one. Every sheet is a new design, and it's free.</p>
 <form class="bring" id="brief-form"><div><label for="brief">What are you making?</label><input id="brief" maxlength="300" autocomplete="off" value="${PRESETS[0]}"></div><div class="row"><button class="btn">Put it on the pad</button></div>
 <p class="status" id="pad-status" role="status"></p><details class="fuss"><summary>Be fussier</summary><div><div><label for="temperament">Temperament</label><select id="temperament"><option value="">Let the brief decide</option>${Object.entries(D.TEMPERAMENTS).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join("")}</select></div><div><label for="brand">Your brand color, as a hex code</label><input id="brand" maxlength="7" placeholder="#0f766e" autocomplete="off" spellcheck="false"></div><div><button class="btn line" type="button" id="night" aria-pressed="false">Show sheets in dark mode</button></div></div></details></form>
 <div><span class="lab" id="chips">Nothing in mind? Borrow one.</span><div class="borrow" role="group" aria-labelledby="chips">${PRESETS.slice(1).map((p) => `<button type="button" data-brief="${esc(p)}">${esc(p)}</button>`).join("")}</div></div><noscript><p>The pad needs JavaScript. Your agent doesn't: point it at <a href="/skill.md">skill.md</a>.</p></noscript></div>
@@ -98,8 +100,9 @@ const landing = (base) => `<section class="desk"><div class="wrap">
 <div class="row"><button class="btn" type="button" id="tear">Tear it off</button><button class="btn line" type="button" id="back" disabled>Put it back</button><button class="btn line" type="button" id="over" aria-pressed="false">Read the back</button></div></div></div>
 <div class="hand" id="take" hidden><div><strong>Like this one? Give this to your agent.</strong><pre id="line"></pre></div><button class="btn" type="button" data-copy="line"><span>Copy</span></button></div></div></div></div></section>
 
-<section class="s"><div class="wrap"><div class="head"><h2>Same brief, six sheets</h2><p>All for one small museum of lighthouses. It doesn't exist, but somebody really ought to. Pick a sheet and we'll put it on the pad.</p></div>
-<div class="floor">${range.map((d) => `<button type="button" data-pick="${esc(JSON.stringify({ brief: RANGE_BRIEF, seed: d.seed }))}"><span class="frame" style="background:${d.background}"></span><span class="t">${D.TEMPERAMENTS[d.temperament].name}<span>${d.layout}</span></span></button>`).join("")}</div></div></section>
+<section class="s" id="wall"><div class="wrap"><div class="head"><h2>The pad doesn't run out</h2><p>Our layouts, type, backgrounds and signatures go together in ${many} ways, and that's before we've picked a color. Here are nine. There are always more.</p></div>
+<div class="sift"><div><label for="wall-for">Show sheets for</label><select id="wall-for"><option value="">All sorts of projects</option><option value="mine">What I'm making</option></select></div><div><label for="wall-style">Temperament</label><select id="wall-style"><option value="">A bit of everything</option>${Object.entries(D.TEMPERAMENTS).map(([k, t]) => `<option value="${k}">${t.name}</option>`).join("")}</select></div></div>
+<div class="floor">${WALL.map(sheet).join("")}</div><div class="more"><button class="btn" type="button" id="more">Show me nine more</button><p class="status" id="wall-status" role="status"></p></div></div></section>
 
 <section class="s mist" id="proof"><div class="wrap"><div class="with"><div class="head"><h2>We also mark homework</h2><p>When your agent has finished building, it can send the page back to be checked. Here's what we did to the usual one. The notes are the tool's own.</p></div>${NAT("check")}</div>
 <div class="proof"><figure><div class="frame" role="img" aria-label="The usual AI page, with five problems circled in red pencil"></div><svg viewBox="0 0 1200 750" aria-hidden="true">${proof.map((f, i) => `<path d="${MARKS[f.id][0]}"/><text x="${MARKS[f.id][1]}" y="${MARKS[f.id][2]}">${i + 1}</text>`).join("")}</svg></figure><ol class="notes">${proof.map((f) => `<li><div><strong>${esc(f.message)}</strong> ${esc(f.fix)}</div></li>`).join("")}</ol></div>

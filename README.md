@@ -18,6 +18,10 @@ claude mcp add --transport http not-a-template https://notatemplate.dev/mcp
 
 No AI runs on the server, the server has no dependencies, and it all fits in one Cloudflare Worker. The robot on the contact page uses [three.js](https://threejs.org), which only that page loads.
 
+## How much is in it
+
+20 layouts, 30 type pairings, 16 signatures, 16 temperaments, three kinds of background, and palettes worked out per brief with the contrast checked. That is 249,184 combinations before color, and a test makes sure the number is one the picker can reach. Adding a layout means one entry in `src/engine/data.js` and one drawing in `src/site/style.js`.
+
 ## Run it
 
 ```

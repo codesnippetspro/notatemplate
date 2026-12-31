@@ -1,7 +1,8 @@
 // The whole service: site, HTTP API, MCP and discovery files. Runs on Cloudflare Workers.
 import { SITE } from "./config.js";
 import { handleMcp } from "./mcp.js";
-import { TOOLS, callTool } from "./tools.js";
+import { TOOLS, callTool, wall } from "./tools.js";
+import { TEMPERAMENTS } from "./engine/data.js";
 import { direction } from "./engine/generate.js";
 import { renderPage, pageMarkdown, PAGES, SKILL, TOPICS } from "./site/pages.js";
 import FONTS from "./site/fonts.json" with { type: "json" };
@@ -59,8 +60,8 @@ async function contact(request, env) {
 
 export default {
   async fetch(request, env = {}) {
-    // Plain http gets sent to the secure address. Local development stays on http.
-    const at = new URL(request.url); if (at.protocol === "http:" && at.host === new URL(SITE.url).host) { at.protocol = "https:"; return Response.redirect(at.href, 308); }
+    // Plain http gets sent to the secure address. Cloudflare sets cf-visitor; local development does not, so it stays on http.
+    const at = new URL(request.url); if (at.protocol === "http:" && /"scheme":\s*"http"/.test(request.headers.get("cf-visitor") || "")) { at.protocol = "https:"; return Response.redirect(at.href, 308); }
     const res = await route(request, env);
     // Preview addresses stay out of search engines. A real domain is indexed as normal.
     if (!new URL(request.url).hostname.endsWith(".workers.dev")) return res;
@@ -78,12 +79,18 @@ async function route(request, env) {
     if (path === "/direction.md" || path === "/api/theme") {
       if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
       const q = Object.fromEntries(url.searchParams), args = {};
-      for (const k of ["brief", "seed", "temperament", "kind", "brand_color"]) if (q[k]) args[k] = q[k];
+      for (const k of ["brief", "seed", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing"]) if (q[k]) args[k] = q[k];
       const r = callTool("get_direction", args);
       if (r.error) return path === "/direction.md" ? text(r.error + "\n", "text/plain", 400) : json({ error: r.error }, 400);
       if (path === "/direction.md") return text(r.text, "text/markdown", 200, DAY);
       const d = direction(args), fam = [d.pairing.d, d.pairing.b, d.pairing.m];
-      return json({ ...r.data, layoutId: d.layout.id, signatureId: d.signature.id, surfaceId: d.surface.id, markdown: r.text, sections: d.sections.map(({ name, variant }) => ({ name, variant })), fonts: Object.fromEntries(["display", "body", "mono"].map((k, i) => [k, { family: fam[i], files: FONTS[fam[i]] || [] }])), radius: d.shape.radius }, 200, DAY);
+      return json({ ...r.data, layoutId: d.layout.id, signatureId: d.signature.id, surfaceId: d.surface.id, groundId: d.ground.id, markdown: r.text, sections: d.sections.map(({ name, variant }) => ({ name, variant })), fonts: Object.fromEntries(["display", "body", "mono"].map((k, i) => [k, { family: fam[i], files: FONTS[fam[i]] || [] }])), radius: d.shape.radius }, 200, DAY);
+    }
+    if (path === "/api/sheets") {
+      if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
+      const page = Number(url.searchParams.get("page") || 0), brief = (url.searchParams.get("brief") || "").trim(), temperament = url.searchParams.get("temperament") || undefined;
+      if (!Number.isInteger(page) || page < 0 || page > 1e6 || brief.length > 300 || (temperament && !Object.hasOwn(TEMPERAMENTS, temperament))) return json({ error: "Use a whole page number, a brief of up to 300 characters and a known temperament." }, 400);
+      return json({ sheets: wall({ page, brief, temperament }) }, 200, DAY);
     }
     if (path.startsWith("/api/")) {
       const name = path.slice(5);

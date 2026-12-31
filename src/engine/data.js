@@ -12,7 +12,17 @@ export const TEMPERAMENTS = {
   industrial: { name: "Industrial", gist: "Condensed type and signage logic. Built to be read from across a warehouse.", words: ["logistics", "construction", "manufacturing", "factory", "engineering", "hardware", "automotive", "energy", "freight", "tools", "machine", "transport", "gym", "fitness"] },
   quiet: { name: "Quiet", gist: "Almost nothing on the page, and every remaining thing placed with care.", words: ["minimal", "calm", "notes", "writing app", "meditation", "research", "docs", "documentation", "personal site", "finance", "bank", "insurance", "health", "clinic", "medical"] },
   retro: { name: "Retro print", gist: "Slab serifs, spot colors and the slight misregistration of something printed in a shed.", words: ["vintage", "retro", "record", "brewery", "barber", "print", "poster", "craft", "diner", "bike", "bookshop", "market", "handmade"] },
+  // These borrow their options from two of the above, so they stay coherent without repeating every list.
+  botanical: { name: "Botanical", borrows: ["warm", "editorial"], gist: "Pressed flowers and plant labels. Green is allowed, but it has to earn it.", words: ["garden", "florist", "flower", "plant", "farm", "nature", "organic", "tea", "herb", "forest", "seed", "vineyard", "beekeeper", "honey"] },
+  nocturne: { name: "Nocturne", borrows: ["luxe", "retro"], gist: "Made for after dark. Low light, one bright thing, and no hurry.", words: ["bar", "cinema", "film", "night", "club", "jazz", "theater", "theatre", "opera", "cocktail", "astronomy", "stargazing", "speakeasy", "concert"] },
+  scholarly: { name: "Scholarly", borrows: ["editorial", "swiss"], gist: "Footnotes, figures and good margins. It has read the book.", words: ["university", "library", "archive", "museum", "history", "science", "lab", "academic", "lecture", "institute", "encyclopedia", "philosophy"] },
+  carnival: { name: "Carnival", borrows: ["playful", "retro"], gist: "Posters, tickets and far too many colors, held together by a very strict grid.", words: ["wedding", "event", "circus", "holiday", "celebration", "fair", "birthday", "fireworks", "parade", "puppet", "tickets"] },
+  civic: { name: "Civic", borrows: ["swiss", "industrial"], gist: "Station signs and public notices. Everybody has to be able to use it, including people in a hurry.", words: ["city", "council", "government", "public", "transit", "train", "bus", "hospital", "municipal", "election", "airport", "ferry", "tram"] },
+  future: { name: "Near future", borrows: ["technical", "brutal"], gist: "Next Tuesday, not the year 3000. Instruments and readouts, no glowing brains.", words: ["ai", "robot", "robotics", "space", "satellite", "quantum", "biotech", "climate", "drone", "machine learning", "agent", "simulation"] },
 };
+
+/** Does this option suit the temperament, or one it borrows from? */
+export const suits = (option, temperament) => [temperament, ...(TEMPERAMENTS[temperament]?.borrows || [])].some((t) => option.t.includes(t));
 
 export const KINDS = {
   landing: { name: "Landing page", words: ["landing", "launch", "waitlist", "marketing", "homepage", "home page", "product page"], sections: ["nav", "hero", "proof", "features", "pricing", "faq", "cta", "footer"] },
@@ -71,6 +81,16 @@ export const LAYOUTS = [
   { id: "offset", name: "Offset grid", t: ["luxe", "editorial", "brutal", "retro"], rules: ["Twelve columns, but nothing starts in column 1 twice in a row. Start blocks at columns 2, 4 or 7.", "Let one element per section overlap its neighbor by a controlled amount (1 to 2 spacing steps).", "Whitespace is asymmetric on purpose: wide on one side, tight on the other."] },
   { id: "console", name: "Console", t: ["technical", "brutal", "retro"], rules: ["Everything aligns to a character grid. Boxes are drawn with 1px borders, no shadows, no radius.", "Section headers look like status lines: a label, a rule, a value on the right.", "Use the mono face for labels, numbers and navigation. Body copy may use the sans for comfort."] },
   { id: "gallery", name: "Gallery wall", t: ["luxe", "warm", "playful", "brutal", "retro"], rules: ["Image led. A masonry or irregular grid with consistent gutters and varied aspect ratios.", "Captions sit under images in small type, left aligned, always present.", "Text sections are narrow and quiet so the images carry the page."] },
+  { id: "split", name: "Half and half", t: ["luxe", "warm", "swiss", "editorial", "playful"], rules: ["Two halves, each the full height of the screen. One is a single image or color field, the other holds the words.", "Alternate which side carries the image from section to section, or keep one side fixed while the other scrolls.", "The text half is left aligned and never wider than 34rem. On narrow screens the image goes on top at 60 percent height."] },
+  { id: "masthead", name: "Front page", t: ["editorial", "retro", "swiss"], rules: ["The name is set across the full width at the top like a newspaper masthead, with a rule under it carrying the date or an equivalent fact.", "Three columns below: the lead story takes two, short items stack in the third, separated by vertical rules.", "Every item gets a real headline and one paragraph. Nothing says 'read more' without saying about what."] },
+  { id: "timeline", name: "Timeline", t: ["warm", "technical", "industrial", "quiet", "retro"], rules: ["One vertical line runs down the page and everything hangs off it in order: steps, hours, dates or versions.", "Each stop has a marker, a time or number, a title and one sentence. Details sit on the other side of the line.", "Only use it when the order means something. If two stops could swap places, they belong in a list."] },
+  { id: "ticket", name: "Ticket", t: ["playful", "retro", "brutal", "industrial"], rules: ["The main content sits on one large ticket: a solid color panel with a perforated edge and a stub.", "The stub holds the hard facts: when, where, how much. The big side holds the promise and the button.", "Repeat the perforation for other panels, at smaller sizes. Draw it with a CSS mask, not an image."] },
+  { id: "deck", name: "Stacked sheets", t: ["swiss", "playful", "luxe", "technical", "quiet"], rules: ["Sections are full width sheets that stack. Each one sticks to the top and the next slides over it, leaving its title strip visible.", "Every sheet has its own flat background from the tokens and a title strip of the same height.", "Without support for sticky positioning it is simply a list of sections, so it must read well that way too."] },
+  { id: "catalog", name: "Catalog", t: ["warm", "luxe", "editorial", "swiss", "retro"], rules: ["A short heading, then rows of items straight away. Each item is a picture, a name, one fact and nothing else.", "Three or four items to a row, all the same width, but pictures may keep their own proportions along a shared baseline.", "Every so often one item takes a double width. Choose it because it matters, not because the pattern said so."] },
+  { id: "timetable", name: "Timetable", t: ["industrial", "technical", "brutal", "swiss", "retro"], rules: ["A departures board: a full width dark block with rows of large type and tabular numbers.", "Columns line up exactly: number, name, detail, status. The next thing to happen is always the first row.", "Supporting text stays above the board and short. The board is the page."] },
+  { id: "widescreen", name: "Widescreen", t: ["luxe", "playful", "brutal", "editorial", "retro"], rules: ["A wide picture, edge to edge, at roughly 21:9, opens every major section. Text never sits directly on it.", "The headline sits in a solid block that bites into the lower left corner of the picture.", "One line of text and the button run along underneath, like a subtitle."] },
+  { id: "letter", name: "Letter", t: ["quiet", "warm", "editorial", "luxe"], rules: ["The page is a letter: one sheet, 38rem wide, on a colored desk. It starts by addressing the reader and ends with a name.", "Everything is said in running text. Links are words in sentences, and the main action is the last line before the signature.", "Prices, dates and lists go in as an enclosure: a second, smaller sheet below."] },
+  { id: "floorplan", name: "Floor plan", t: ["brutal", "swiss", "industrial", "playful", "technical"], rules: ["The page is divided into rooms by thick lines in the text color. Rooms share walls, so there are no gaps and no shadows.", "Rooms are different sizes, and one is filled with the brand color. Each has exactly one job.", "The walls continue from section to section, so the whole page reads as one plan."] },
 ];
 
 export const SHAPES = [
@@ -102,6 +122,13 @@ export const DENSITIES = [
   { id: "airy", t: ["luxe", "quiet", "editorial", "warm"] },
 ];
 
+// What the page sits on. Numbers are odds per temperament; whatever is left over is light.
+export const GROUNDS = [
+  { id: "light", name: "Light", rule: "The light tokens lead. Offer the dark set through prefers-color-scheme." },
+  { id: "dark", name: "Dark first", odds: { nocturne: .85, future: .6, technical: .35, brutal: .2, luxe: .3, industrial: .2, carnival: .1, swiss: .1 }, rule: "The dark tokens are the default for everyone. Offer the light set as a visible choice, and design the dark version first." },
+  { id: "color", name: "Full color", odds: { carnival: .5, playful: .45, brutal: .4, industrial: .35, retro: .35, civic: .3, botanical: .3, swiss: .2, warm: .2, luxe: .15, editorial: .12, scholarly: .12, nocturne: .1, future: .15 }, rule: "The page background is the brand token, edge to edge. Text, rules and icons use on-brand, and the main button swaps the two. Put anything longer than three paragraphs on a panel in the bg token." },
+];
+
 // The one device that makes a page recognizably itself.
 export const SIGNATURES = [
   { id: "marginalia", t: ["editorial", "quiet", "warm", "luxe"], name: "Marginalia", rule: "Short asides sit in the margin beside the text they comment on, in small mono or italic. On narrow screens they indent under the paragraph." },
@@ -123,6 +150,12 @@ export const SIGNATURES = [
 ];
 
 export const VOICES = {
+  botanical: "Like a good gardener: practical, patient, and specific about names and seasons.",
+  nocturne: "Low voice, short lines. Say when the doors open and leave some of it to the imagination.",
+  scholarly: "Careful claims, clear sources, and the occasional dry aside in a footnote.",
+  carnival: "Announce things. Big promises are fine if the next line has the date and the price.",
+  civic: "Plain language for everybody. Say what to do, where, and by when. Test it on someone in a rush.",
+  future: "Describe what it does today, with numbers. Leave the future of humanity out of it.",
   editorial: "Write like a good columnist: full sentences, a point of view, no slogans.",
   swiss: "Plain statements of fact. Say what it does, for whom, and how much it costs.",
   technical: "Precise and unpadded. Show the command, the number, the limit. Jokes only if they are true.",
@@ -220,3 +253,6 @@ export const A11Y = [
 export const HUE_WORDS = { red: 25, crimson: 20, coral: 35, terracotta: 45, rust: 45, orange: 55, amber: 75, gold: 85, yellow: 98, lime: 125, green: 150, forest: 155, emerald: 160, mint: 170, teal: 190, cyan: 210, sky: 230, blue: 255, navy: 262, indigo: 278, violet: 295, purple: 305, magenta: 335, pink: 355, rose: 10, coffee: 55, chocolate: 50, ocean: 235, sea: 205, plant: 145, eco: 148, organic: 135, sun: 85, wine: 5, sand: 80, olive: 115 };
 // Hues to draw from when nobody asked for one. The 262 to 320 band is left out on purpose.
 export const OPEN_HUES = [8, 22, 35, 48, 62, 85, 110, 135, 150, 165, 182, 198, 215, 235, 250, 335, 352];
+
+// Projects for the wall on the front page. src/client/specimen.js has the words for each.
+export const PROJECTS = ["A small museum of lighthouses", "A repair shop for old synthesizers", "A night train to the coast", "A bakery that opens at five in the morning", "Server monitoring for tired people", "A community garden with a waiting list", "A jazz bar under a bookshop", "Weather satellites for farmers", "A school for apprentice clockmakers", "Hand printed wedding invitations", "A ferry with four stops", "A magazine about bridges", "A bicycle courier for flowers", "Accounting for people who hate it", "A chess club for beginners"];

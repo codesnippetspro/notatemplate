@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { contrast, hexToOklch, oklchToHex, makePalette } from "../src/engine/color.js";
-import { direction, directionMarkdown } from "../src/engine/generate.js";
+import { direction, directionMarkdown, countDesigns } from "../src/engine/generate.js";
 import * as D from "../src/engine/data.js";
 
 test("contrast matches known WCAG values", () => {
@@ -20,7 +20,7 @@ test("every palette passes contrast at every hue", () => {
   assert.equal(bad.length, 0, `${bad.length} failures, e.g. ${bad.slice(0, 8).join("; ")}`);
 });
 test("every temperament has options in every category", () => {
-  for (const t of Object.keys(D.TEMPERAMENTS)) for (const k of ["PAIRINGS", "LAYOUTS", "SHAPES", "SURFACES", "MOTIONS", "DENSITIES", "SIGNATURES"]) assert.ok(D[k].some((x) => x.t.includes(t)), `${t} has no ${k}`);
+  for (const t of Object.keys(D.TEMPERAMENTS)) for (const k of ["PAIRINGS", "LAYOUTS", "SHAPES", "SURFACES", "MOTIONS", "DENSITIES", "SIGNATURES"]) assert.ok(D[k].some((x) => D.suits(x, t)), `${t} has no ${k}`);
 });
 test("same seed repeats, different seeds vary", () => {
   const brief = "Landing page for a small bakery in Breda";
@@ -32,4 +32,14 @@ test("same seed repeats, different seeds vary", () => {
 test("brand color is respected and bad input is refused", () => {
   assert.ok(Math.abs(direction({ brand_color: "#0f766e" }).palette.input.hue - hexToOklch("#0f766e")[2]) < 0.01);
   assert.ok(direction({ brand_color: "teal-ish" }).error);
+});
+test("the number of designs we quote is one the picker can reach", () => {
+  const n = countDesigns(), seen = new Set(); assert.ok(n > 100000, String(n));
+  for (let i = 0; i < 4000; i++) { const d = direction({ brief: "x", seed: i }); seen.add([d.pairing.id, d.layout.id, d.signature.id, d.shape.id, d.surface.id, d.ground.id].join()); }
+  assert.ok(seen.size > 3800, `${seen.size} different designs in 4000 seeds`);
+  assert.deepEqual([...new Set(Array.from({ length: 900 }, (_, i) => direction({ brief: "x", seed: i }).layout.id))].sort(), D.LAYOUTS.map((l) => l.id).sort());
+});
+test("pinning one part leaves the rest alone", () => {
+  const a = direction({ brief: "A tea shop", seed: 7 }), b = direction({ brief: "A tea shop", seed: 7, layout: "ticket", background: "dark" });
+  assert.equal(b.layout.id, "ticket"); assert.equal(b.ground.id, "dark"); for (const k of ["pairing", "signature", "shape", "surface", "motion"]) assert.equal(a[k].id, b[k].id); assert.deepEqual(a.palette, b.palette);
 });
