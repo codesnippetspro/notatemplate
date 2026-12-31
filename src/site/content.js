@@ -86,6 +86,8 @@ Every page has a markdown version: add \`.md\` to the address, or send \`Accept:
 ` },
 { path: "/about", title: "About", description: `Why ${N} exists, what it's built on, and who to blame.`, md: `# About ${N}
 
+By [${C.name}](${C.url})
+
 AI agents write perfectly good interface code. Left alone, they also write the same interface: a centered headline, a purple gradient, three cards with an icon each. It isn't that they can't do better. Nobody told them what better was.
 
 ${N} tells them. It takes a short brief and returns decisions: this layout, this type, these colors, this one odd device that makes the page yours. Then it checks the result for the usual mistakes.
@@ -110,7 +112,9 @@ The typefaces come from [Fontsource](https://fontsource.org) and are open source
 ` },
 { path: "/contact", title: "Contact", description: "A form that goes to a person.", form: true, md: `# Say hello
 
-Found a bug, have an idea, or got a direction so ugly it deserves an audience? Write to us. Include the brief and the seed if there is one, so we can see it too.
+Found a bug, have an idea, or got a direction so ugly it deserves an audience? Write to us. Include the brief and the sheet number if there is one, so we can see it too.
+
+Prefer email? It's [${C.email}](mailto:${C.email}).
 ` },
 { path: "/privacy", title: "Privacy", description: "What we collect, which isn't much, and what we do with it.", md: `# Privacy
 
@@ -120,7 +124,7 @@ The short version: no accounts, no cookies, no analytics and no advertising. We'
 
 ## Who is responsible
 
-${C.name}, ${C.address}. Chamber of Commerce number ${C.kvk}. Reach us through the [contact form](/contact).
+[${C.name}](${C.url})${C.address ? ` ${C.address}.` : ""}${C.kvk ? ` Chamber of Commerce number ${C.kvk}.` : ""} Write to [${C.email}](mailto:${C.email}) or use the [contact form](/contact).
 
 ## What we process, and why
 
@@ -154,7 +158,7 @@ If this page changes, the date at the top changes with it.
 
 Last updated ${SITE.updated}.
 
-These terms cover the website, the API and the MCP server run by ${C.name} ("we"). By using them you agree to this page.
+These terms cover the website, the API and the MCP server run by [${C.name}](${C.url}) ("we"). By using them you agree to this page.
 
 ## What you get
 
@@ -194,10 +198,11 @@ Dutch law applies. Disputes go to the competent court in the Netherlands, unless
 
 | | |
 | --- | --- |
-| Company | ${C.name} |
-| Address | ${C.address} |
-| Chamber of Commerce (KvK) | ${C.kvk} |
-| VAT number | ${C.vat} |
+| Made and run by | [${C.name}](${C.url}) |${C.address ? `
+| Address | ${C.address} |` : ""}${C.kvk ? `
+| Chamber of Commerce (KvK) | ${C.kvk} |` : ""}${C.vat ? `
+| VAT number | ${C.vat} |` : ""}
+| Email | [${C.email}](mailto:${C.email}) |
 | Contact | [Contact form](/contact) |
 
 ## Licenses

@@ -1,5 +1,7 @@
 # Not A Template
 
+By [mostly human.](https://mostlyhuman.ai)
+
 **[notatemplate.dev](https://notatemplate.dev)**: design direction for AI agents. A brief goes in. A layout, type pairing, contrast-checked colors, section plan and one signature idea come out, as a file an agent can follow. Then it audits the result.
 
 Paste this to your agent:
@@ -33,14 +35,9 @@ npm run deploy
 
 The domain is set under `routes` in `wrangler.jsonc`. Running your own copy? Put your domain there, or remove `routes` and set `workers_dev` to `true`. Addresses on the site follow whatever domain it is served from.
 
-## Switch on the contact form
+## The contact form
 
-Until this is done the form tells visitors that nothing was sent. In `wrangler.jsonc`, after setting up your domain for sending in Cloudflare:
-
-```
-"send_email": [{ "name": "EMAIL" }],
-"vars": { "CONTACT_TO": "you@example.com", "CONTACT_FROM": "site@your-domain.com" }
-```
+Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The sending domain has to be set up for email in your Cloudflare account first. Until it is, the form says the message was not sent and shows the email address instead.
 
 ## Where things are
 

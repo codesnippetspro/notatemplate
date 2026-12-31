@@ -51,9 +51,9 @@ async function contact(request, env) {
   if (message.length < 10) return json({ error: "Please write a little more, so we can be useful.", field: "message" }, 400);
   if (env.CONTACT_LIMIT) { const { success } = await env.CONTACT_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return json({ error: "Too many messages at once. Please try again in a minute." }, 429); }
   // Never pretend a message was delivered.
-  if (!env.EMAIL || !env.CONTACT_TO || !env.CONTACT_FROM) return json({ error: "The form is not connected to a mailbox yet, so nothing was sent." }, 503);
+  if (!env.EMAIL || !env.CONTACT_TO || !env.CONTACT_FROM) return json({ error: `The form isn't connected to a mailbox yet, so nothing was sent. Please email ${SITE.company.email} instead.` }, 503);
   try { await env.EMAIL.send({ to: env.CONTACT_TO, from: env.CONTACT_FROM, replyTo: email, subject: `${SITE.name} contact form: ${name}`, text: `${message}\n\nFrom: ${name} <${email}>` }); }
-  catch (e) { console.error("contact send failed", e?.message); return json({ error: "Your message wasn't sent, because our mail server refused it. Please try again later." }, 502); }
+  catch (e) { console.error("contact send failed", e?.message); return json({ error: "Your message wasn't sent, because our mail server refused it. Please email " + SITE.company.email + " instead." }, 502); }
   return json({ ok: true });
 }
 
