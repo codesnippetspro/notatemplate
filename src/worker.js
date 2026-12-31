@@ -59,6 +59,8 @@ async function contact(request, env) {
 
 export default {
   async fetch(request, env = {}) {
+    // Plain http gets sent to the secure address. Local development stays on http.
+    const at = new URL(request.url); if (at.protocol === "http:" && at.host === new URL(SITE.url).host) { at.protocol = "https:"; return Response.redirect(at.href, 308); }
     const res = await route(request, env);
     // Preview addresses stay out of search engines. A real domain is indexed as normal.
     if (!new URL(request.url).hostname.endsWith(".workers.dev")) return res;
