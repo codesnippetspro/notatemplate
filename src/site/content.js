@@ -67,6 +67,7 @@ curl "{{base}}/direction.md?brief=A+bakery+in+Breda&seed=4" -o DESIGN.md
 | --- | --- |
 | \`/direction.md\` | The design, in writing |
 | \`/page.html\` | A working page in that design |
+| \`/screen.html\` | Any other screen, with \`screen=overview\` or your own \`blocks\` |
 | \`/slides.html\` | A deck |
 | \`/tokens/tailwind\` | Colors and type as code. Also: ${Object.keys(FORMATS).filter((f) => f !== "tailwind").join(", ")} |
 | \`/kit/logo.svg\` | A logo. Needs a \`name\` |

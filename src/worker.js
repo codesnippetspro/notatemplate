@@ -5,6 +5,8 @@ import { TOOLS, callTool, wall } from "./tools.js";
 import { TEMPERAMENTS } from "./engine/data.js";
 import { direction } from "./engine/generate.js";
 import { fetchPage } from "./fetch.js";
+import { SCREENS, BLOCKS, SAMPLES } from "./engine/screens.js";
+import { reasons } from "./engine/know.js";
 import { buildPage, buildSlides } from "./engine/page.js";
 import { FORMATS } from "./engine/export.js";
 import { ASSETS, kitSvg, kitFont } from "./engine/kit.js";
@@ -80,11 +82,12 @@ async function route(request, env) {
     const url = new URL(request.url), base = url.origin, path = url.pathname.replace(/(.)\/+$/, "$1"), get = request.method === "GET" || request.method === "HEAD";
     const ctx = { base, fetchPage: async (u) => { if (env.FETCH_LIMIT) { const { success } = await env.FETCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return { error: "That's a lot of pages at once. Please try again in a minute." }; } return fetchPage(u, url.hostname); } };
     if (path === "/mcp") return handleMcp(request, readBody, ctx);
-    const made = /^\/(page|slides)\.html$|^\/tokens\/([a-z-]+)$|^\/kit\/([a-z-]+)\.svg$/.exec(path);
+    const made = /^\/(page|slides|screen)\.html$|^\/tokens\/([a-z-]+)$|^\/kit\/([a-z-]+)\.svg$/.exec(path);
     if (made) {
       if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
       const q = Object.fromEntries(url.searchParams), args = Object.fromEntries(LOOK.filter((k) => q[k]).map((k) => [k, q[k]])), name = (q.name || "").slice(0, 40), no = (e) => text(e + "\n", "text/plain", 400), file = (n, type) => ({ "content-disposition": `${q.download ? "attachment" : "inline"}; filename="${n}"`, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", ...DAY, ...(type ? { "content-security-policy": type } : {}) });
       args.brief ||= name || "Something new"; const r = callTool("get_direction", args, ctx); if (r.error) return no(r.error);
+      if (made[1] === "screen") { let blocks; if (!q.brief && !name) delete args.brief; if (q.blocks) try { blocks = JSON.parse(q.blocks.slice(0, 12000)); } catch { return no("blocks isn't valid JSON."); } const s = callTool("build_screen", { ...args, ...(blocks ? { blocks } : { screen: q.screen || "overview" }), ...(q.device ? { device: q.device } : {}), ...(name ? { name } : {}) }, ctx); return s.error ? no(s.error) : text(s.data.html, "text/html", 200, file("screen.html", `sandbox; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`)); }
       if (made[1]) { const list = (k) => (url.searchParams.getAll(k).slice(0, 12).map((x) => x.split("|").map((y) => y.trim().slice(0, 300)))), b = (made[1] === "page" ? buildPage : buildSlides)({ ...args, content: { name, headline: (q.headline || "").slice(0, 200), text: (q.text || "").slice(0, 600), button: (q.button || "").slice(0, 60), items: list("item"), questions: list("question") } }, base); return text(b.html, "text/html", 200, file(made[1] === "page" ? "index.html" : "slides.html", `sandbox allow-scripts allow-popups allow-forms; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src data:; script-src ${made[1] === "slides" ? "'unsafe-inline'" : "'none'"}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`)); }
       const d = direction(args);
       if (made[2]) { const f = Object.hasOwn(FORMATS, made[2]) && FORMATS[made[2]]; return f ? text(f.make(d), f.lang === "json" ? "application/json" : "text/plain", 200, file(f.file)) : no(`No such format. Try: ${Object.keys(FORMATS).join(", ")}.`); }
@@ -103,8 +106,9 @@ async function route(request, env) {
       if (r.error) return path === "/direction.md" ? text(r.error + "\n", "text/plain", 400) : json({ error: r.error }, 400);
       if (path === "/direction.md") return text(r.text, "text/markdown", 200, DAY);
       const d = direction(args), fam = [d.pairing.d, d.pairing.b, d.pairing.m];
-      return json({ ...r.data, layoutId: d.layout.id, signatureId: d.signature.id, surfaceId: d.surface.id, groundId: d.ground.id, markdown: r.text, sections: d.sections.map(({ name, variant }) => ({ name, variant })), fonts: Object.fromEntries(["display", "body", "mono"].map((k, i) => [k, { family: fam[i], files: FONTS[fam[i]] || [] }])), radius: d.shape.radius }, 200, DAY);
+      return json({ ...r.data, layoutId: d.layout.id, signatureId: d.signature.id, surfaceId: d.surface.id, groundId: d.ground.id, markdown: r.text, reasons: reasons(d), sections: d.sections.map(({ name, variant }) => ({ name, variant })), fonts: Object.fromEntries(["display", "body", "mono"].map((k, i) => [k, { family: fam[i], files: FONTS[fam[i]] || [] }])), radius: d.shape.radius }, 200, DAY);
     }
+    if (path === "/api/screens") return get ? json({ screens: SCREENS, blocks: Object.fromEntries(Object.entries(BLOCKS).map(([k, b]) => [k, b.slice(0, 2)])), samples: SAMPLES }, 200, DAY) : json({ error: "Use GET." }, 405, { allow: "GET" });
     if (path === "/api/sheets") {
       if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
       const page = Number(url.searchParams.get("page") || 0), brief = (url.searchParams.get("brief") || "").trim(), temperament = url.searchParams.get("temperament") || undefined;

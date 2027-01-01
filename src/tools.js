@@ -9,7 +9,9 @@ import { FORMATS } from "./engine/export.js";
 import { ASSETS } from "./engine/kit.js";
 import { MOVES, MOVE_GROUPS, MOTION_RULES } from "./engine/motion.js";
 import { FLOWS, flowText } from "./engine/flows.js";
-import { RULES, ruleText } from "./engine/rules.js";
+import { RULES, RULE_COUNT, ruleText } from "./engine/rules.js";
+import { SCREENS, SCREEN_GROUPS, BLOCKS, buildScreen } from "./engine/screens.js";
+import { STACKS, stackText, reviewMotion, reasons } from "./engine/know.js";
 import { fixPage } from "./engine/fix.js";
 import { readDesign, readMarkdown } from "./engine/read.js";
 
@@ -36,7 +38,7 @@ export const TOOLS = [
     name: "get_direction", title: "Get a design direction",
     description: "Start here before designing or building any interface. Turns a brief into one complete design direction: layout, type pairing, contrast-checked light and dark colors, section plan, a signature device, CSS tokens and a finishing checklist. The same input always returns the same result, and there is a new one for every seed. Pass style to use a named one from browse_styles. To change one thing, repeat the call with the same seed and pin layout, signature, background or type_pairing. Save the result as DESIGN.md in the project.",
     inputSchema: { type: "object", properties: { brief: str("What it is, who it is for, and any mood or constraint, in a sentence or two.", { maxLength: 2000 }), seed: str("Any text or number. Change it for a different direction.", { maxLength: 100 }), temperament, kind, brand_color: brand, style, avoid_fonts: { type: "array", items: { type: "string", maxLength: 60 }, maxItems: 20, description: "Font names not to use." }, ...pins }, required: ["brief"] },
-    run: (a) => { const d = direction(a); return d.error ? d : { text: directionMarkdown(d), data: { ...summary(d), tokens: { light: d.palette.light, dark: d.palette.dark }, contrast: d.palette.contrast } }; },
+    run: (a) => { const d = direction(a); return d.error ? d : { text: directionMarkdown(d), data: { ...summary(d), reasons: reasons(d), tokens: { light: d.palette.light, dark: d.palette.dark }, contrast: d.palette.contrast } }; },
   },
   {
     name: "compare_directions", title: "Compare several directions",
@@ -75,6 +77,12 @@ export const TOOLS = [
     run: (a, ctx) => { const r = buildPage(a, ctx.base); return r.error ? r : { text: `${audit(r.html).scores.accessibility} out of 100 for accessibility in our own check. Preview: ${link(ctx, "/page.html", a, { name: a.content?.name })}\n\nReplace everything that says "Write this part yourself.", copy the fonts next to the page, and take screenshots before you call it finished. Need photographs? Search openly licensed ones at https://openverse.org/search/image?q=${encodeURIComponent(r.copy.name)}&license_type=commercial and credit them.\n\n\`\`\`html\n${r.html}\`\`\``, data: { ...summary(r.d), html: r.html, preview: link(ctx, "/page.html", a, { name: a.content?.name }) } }; },
   },
   {
+    name: "build_screen", title: "Build any screen",
+    description: `For everything that isn't a front page: dashboards, settings, sign up, checkout, bookings, phone apps. Describe the screen as a list of blocks and get working HTML in the chosen design, or start from one of ${SCREENS.length} ready screens. Call it without screen or blocks for both lists. Blocks: ${Object.entries(BLOCKS).map(([k, b]) => `${k} (${b[1]})`).join("; ")}.`,
+    inputSchema: { type: "object", properties: { screen: str("A ready screen.", { enum: SCREENS.map((s) => s.id) }), blocks: { type: "array", items: { type: "object", properties: { block: { type: "string", enum: Object.keys(BLOCKS) } }, required: ["block"] }, maxItems: 30, description: 'What is on it, from top to bottom, with your own words: [{"block":"heading","text":"Orders","action":"New order"},{"block":"table","columns":["Order","Total"],"rows":[["1042","$18"]]}].' }, name: str("The name of the product.", { maxLength: 60 }), nav: { type: "array", items: { type: "string", maxLength: 40 }, maxItems: 8, description: "The main menu." }, at: { type: "integer", minimum: 0, maximum: 7, description: "Which menu item is the current one, from 0." }, device: str("desktop has a menu on the side, phone has it at the bottom, plain has none.", { enum: ["desktop", "phone", "plain"] }), ...look } },
+    run: (a, ctx) => { if (!a.screen && !a.blocks) return { text: `${SCREEN_GROUPS.map((g) => `## ${g[0].toUpperCase() + g.slice(1)}\n${SCREENS.filter((s) => s.group === g).map((s) => `- \`${s.id}\` ${s.name}: ${s.why}`).join("\n")}`).join("\n\n")}\n\n## Blocks\n${Object.entries(BLOCKS).map(([k, b]) => `- \`${k}\` ${b[0]}. ${b[1]}`).join("\n")}`, data: { screens: SCREENS.map(({ id, name, group, why, device }) => ({ id, name, group, why, device })), blocks: Object.fromEntries(Object.entries(BLOCKS).map(([k, b]) => [k, { what: b[0], fields: b[1] }])) } }; const r = buildScreen(a, ctx.base); if (r.error) return r; const own = a.blocks && JSON.stringify(a.blocks), preview = own && own.length > 6000 ? "" : link(ctx, "/screen.html", a, { screen: a.blocks ? "" : a.screen, blocks: own, device: a.device, name: a.name }); return { text: `${a.blocks ? "Your screen." : "The words and numbers are samples. Replace every one of them."}${preview ? ` Preview: ${preview}` : ""}\n\nThe buttons don't do anything yet. Connect them, and add what happens while it's loading, when it's empty and when it fails.\n\n\`\`\`html\n${r.html}\`\`\``, data: { ...summary(r.d), html: r.html, preview } }; },
+  },
+  {
     name: "build_slides", title: "Build a slide deck",
     description: "Returns a presentation as one HTML file in the chosen design. Arrow keys move through it, and printing gives a PDF with one slide per page. Give it content with items for the slides.",
     inputSchema: { type: "object", properties: { ...look, content }, required: ["brief"] },
@@ -99,6 +107,12 @@ export const TOOLS = [
     run: ({ id, group }) => { if (id) { const m = MOVES.find((x) => x.id === id); return { text: `# ${m.name}\n${m.use}\n\n\`\`\`html\n${m.html}\n\`\`\`\n\n\`\`\`css\n${m.full}\n\`\`\``, data: m }; } const list = MOVES.filter((m) => !group || m.group === group); return { text: `${list.map((m) => `- \`${m.id}\` ${m.name}, ${m.group}: ${m.use}`).join("\n")}\n\nRules:\n${MOTION_RULES.map((r) => `- ${r}`).join("\n")}`, data: { motions: list.map(({ id, name, group, use }) => ({ id, name, group, use })), rules: MOTION_RULES } }; },
   },
   {
+    name: "review_motion", title: "Review the movement",
+    description: "Reads HTML or CSS and gives a verdict on everything that moves: approved, fine with notes, or not yet. Looks at timing, easing, what gets animated, endless loops and reduced motion, and ends with five questions a script can't answer.",
+    inputSchema: { type: "object", properties: { source: str("The HTML or CSS.", { maxLength: MAX_AUDIT_CHARS }) }, required: ["source"] },
+    run: ({ source }) => { const r = reviewMotion(source); return r.error ? r : { text: `# ${r.verdict}\n${r.animations} animations, ${r.transitions} transitions.\n\n${r.findings.map((f) => `- ${f.line ? `Line ${f.line}: ` : ""}${f.message} ${f.fix}`).join("\n") || "- Nothing wrong that we can see."}\n\nNow look at it yourself:\n${r.ask.map((q, i) => `${i + 1}. ${q}`).join("\n")}`, data: r }; },
+  },
+  {
     name: "get_flow", title: "Get a user journey",
     description: "The screens of a common journey in order, what goes on each, and what to avoid: signing up, checkout, booking, settings, cancelling and more.",
     inputSchema: { type: "object", properties: { flow: str("Which one.", { enum: FLOWS.map((f) => f.id) }) }, required: ["flow"] },
@@ -106,9 +120,9 @@ export const TOOLS = [
   },
   {
     name: "get_rules", title: "Get interface rules",
-    description: "Short checklists for how an interface should behave: keyboard, forms, text, color, touch, images, speed, tables, feedback, words and layout. Use them while building or to review what exists.",
-    inputSchema: { type: "object", properties: { topic: str("Which subject. Leave out for all of them.", { enum: Object.keys(RULES) }) } },
-    run: ({ topic }) => ({ text: (topic ? [topic] : Object.keys(RULES)).map(ruleText).join("\n\n"), data: topic ? { [topic]: RULES[topic] } : RULES }),
+    description: `${RULE_COUNT} short rules for how an interface should behave, in ${Object.keys(RULES).length} subjects, from keyboards to shops. Add a framework for what usually goes wrong in that one. Use them while building or to review what exists.`,
+    inputSchema: { type: "object", properties: { topic: str("Which subject. Leave out for all of them.", { enum: Object.keys(RULES) }), framework: str("Advice for what you're building with.", { enum: Object.keys(STACKS) }) } },
+    run: ({ topic, framework: k }) => { const t = topic ? [topic] : k ? [] : Object.keys(RULES); return { text: [...(k ? [stackText(k)] : []), ...t.map(ruleText)].join("\n\n"), data: { ...Object.fromEntries(t.map((x) => [x, RULES[x]])), ...(k ? { [k]: STACKS[k][1] } : {}) } }; },
   },
   {
     name: "fix_page", title: "Fix a page",
@@ -157,7 +171,7 @@ function validate(schema, a) {
     if (p.type === "object" && (!v || typeof v !== "object" || Array.isArray(v) || JSON.stringify(v).length > 20000)) return `"${k}" must be an object of up to 20,000 characters.`;
     if (p.type === "string" && typeof v !== "string") return `"${k}" must be text.`;
     if ((p.type === "number" || p.type === "integer") && (!Number.isFinite(v) || (p.type === "integer" && !Number.isInteger(v)))) return `"${k}" must be ${p.type === "integer" ? "a whole number" : "a number"}.`;
-    if (p.type === "array" && (!Array.isArray(v) || v.length > p.maxItems || v.some((x) => typeof x !== "string"))) return `"${k}" must be a list of up to ${p.maxItems} texts.`;
+    if (p.type === "array" && (!Array.isArray(v) || v.length > p.maxItems || v.some((x) => (p.items.type === "object" ? !x || typeof x !== "object" || Array.isArray(x) : typeof x !== "string")) || JSON.stringify(v).length > 60000)) return `"${k}" must be a list of up to ${p.maxItems} ${p.items.type === "object" ? "objects" : "texts"}.`;
     if (p.maxLength && v.length > p.maxLength) return `"${k}" is longer than ${p.maxLength} characters.`;
     if (p.enum && !p.enum.includes(v)) return `"${k}" must be one of: ${p.enum.join(", ")}.`;
     if (p.minimum !== undefined && v < p.minimum) return `"${k}" must be at least ${p.minimum}.`;

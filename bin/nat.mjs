@@ -15,6 +15,7 @@ const HELP = `Not A Template
 
   new "a bakery at five in the morning"   writes DESIGN.md
   page "a bakery"                         writes index.html, a working page
+  screen checkout "a bakery"              writes checkout.html. Without a name it lists all of them
   slides "a bakery"                       writes slides.html
   compare "a bakery"                      six designs to choose from
   styles [word]                           the named ones
@@ -30,6 +31,7 @@ const brief = words.join(" ");
 switch (cmd) {
   case "new": if (!brief && !flags.style) fail("What are you making?"); save(flags.out || "DESIGN.md", (await use("get_direction", { brief: brief || "Something new", ...look() })).text); break;
   case "page": case "slides": if (!brief) fail("What are you making?"); save(flags.out || (cmd === "page" ? "index.html" : "slides.html"), (await use(`build_${cmd}`, { brief, ...look() })).data.html); break;
+  case "screen": { if (!words[0]) { console.log((await use("build_screen", {})).text); break; } const b = words.slice(1).join(" "); save(flags.out || `${words[0]}.html`, (await use("build_screen", { screen: words[0], ...(b ? { brief: b } : {}), ...look() })).data.html); break; }
   case "compare": if (!brief) fail("What are you making?"); console.log((await use("compare_directions", { brief, count: Math.max(2, Math.min(12, Number(flags.count) || 6)) })).text); break;
   case "styles": console.log((await use("browse_styles", brief ? { search: brief } : {})).text); break;
   case "tokens": { const r = await use("export_tokens", { format: words[0] || "css", brief: words.slice(1).join(" ") || "Something new", ...look() }); save(flags.out || r.data.file, r.data.code); break; }

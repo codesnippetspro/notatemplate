@@ -6,6 +6,9 @@ const face = (img, pose) => { if (!img) return; const u = `/brand/nat-${pose}`; 
 $$(".tabs").forEach((g) => tabs(g)); $$("[data-copy]").forEach((b) => b.addEventListener("click", () => copyText(document.getElementById(b.dataset.copy).textContent.trim(), b)));
 for (const b of $$("[data-hex]")) b.addEventListener("click", () => { const t = $("span", b); navigator.clipboard?.writeText(b.dataset.hex).then(() => say(t, "Copied"), () => say(t, "Select to copy")); setTimeout(() => say(t, b.dataset.hex), 1500); });
 
+// Framework advice
+if ($("#st")) { const on = () => $$("[data-st]").forEach((u) => (u.hidden = u.dataset.st !== $("#st").value)); $("#st").addEventListener("change", on); on(); $("#st-copy").addEventListener("click", (e) => copyText(`When you build this in ${$("#st").selectedOptions[0].textContent}:\n${$$("[data-st]:not([hidden]) li").map((l) => "- " + l.textContent).join("\n")}`, e.currentTarget)); }
+
 // Styles
 const shelf = $("#shelf");
 if (shelf) {

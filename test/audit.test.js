@@ -11,7 +11,7 @@ test("catches a typical generated page", () => {
 });
 test("a clean page has no findings", () => {
   const css = directionCss(direction({ brief: "bakery", seed: 4 }));
-  assert.deepEqual(audit(`<!doctype html><html lang="en"><head><title>Bread</title><meta name="viewport" content="width=device-width"><style>${css} body{color:var(--text);background:var(--bg);font-family:var(--font-body)}</style></head><body><main><h1>Bread, daily from six</h1><label for="e">Email</label><input id="e"><img src="b.avif" alt="Loaves" width="10" height="10"></main></body></html>`).findings, []);
+  assert.deepEqual(audit(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Bread</title><meta name="description" content="Bread"><meta name="viewport" content="width=device-width"><style>${css} body{color:var(--text);background:var(--bg);font-family:var(--font-body)}</style></head><body><main><h1>Bread, daily from six</h1><label for="e">Email</label><input id="e" type="email" autocomplete="email"><img src="b.avif" alt="Loaves" width="10" height="10"></main></body></html>`).findings, []);
 });
 test("refuses empty and oversized input, survives junk", () => {
   assert.ok(audit("").error); assert.ok(audit("a".repeat(250001)).error);

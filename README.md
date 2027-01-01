@@ -26,11 +26,12 @@ No AI runs on the server, the server has no dependencies, and it all fits in one
 | A design in writing | `/direction.md?brief=A+bakery&seed=4`, in Google's open DESIGN.md format |
 | 96 named styles | [Browse them](https://notatemplate.dev/styles), or pass `style=wool-socks` anywhere |
 | A working page | `/page.html`, 20 layouts, six kinds of page, responsive, light and dark |
+| Any other screen | `/screen.html?screen=overview`, 58 ready ones, or your own out of 32 blocks |
 | Slides | `/slides.html`, arrow keys and print to PDF |
 | A brand kit | `/kit/logo.svg?name=Crumb`, icon, cards and share images |
 | Your stack | `/tokens/` css, tailwind, shadcn, scss, json, swiftui, compose, react-native, flutter |
 | Checking and fixing | [/check](https://notatemplate.dev/check), in the browser with `/check.js`, in a terminal, or as a GitHub action |
-| Motion, journeys, rules | Ready to paste or to read |
+| Motion, journeys, rules | Ready to paste or to read, with advice for 24 frameworks and a motion review |
 
 All of it is also an MCP tool at `https://notatemplate.dev/mcp`. No key.
 
