@@ -86,10 +86,41 @@ export function directionCss(d) {
   return `${paletteCss(d.palette)}\n:root {\n  --font-display: "${d.pairing.d}", ${fb(d.pairing.d)};\n  --font-body: "${d.pairing.b}", ${fb(d.pairing.b)};\n  --font-mono: "${d.pairing.m}", ui-monospace, monospace;\n${typeCss(d.type)}\n${d.space.map((s) => `  --space-${s.name}: ${s.rem}rem;`).join("\n")}\n  --radius-sm: ${sm};\n  --radius-md: ${md};\n  --radius-lg: ${lg};\n}`;
 }
 
+/** Front matter in the open DESIGN.md format, so other tools can read the tokens. https://github.com/google-labs-code/design.md */
+function frontMatter(d) {
+  const lead = d.palette[d.ground.id === "dark" ? "dark" : "light"], other = d.palette[d.ground.id === "dark" ? "light" : "dark"], full = d.ground.id === "color";
+  const steps = Object.fromEntries(d.type.steps.map((s) => [s.name, s])), face = (f) => `"${f}"`, px = (n) => `${Math.round(n * 100) / 100}px`;
+  const type = (name, font, step, weight) => `  ${name}:\n    fontFamily: ${face(font)}\n    fontSize: ${px(steps[step].maxPx)}\n    fontWeight: ${weight}\n    lineHeight: ${steps[step].lineHeight}\n    letterSpacing: ${steps[step].tracking === "0" || steps[step].tracking === 0 ? "0em" : steps[step].tracking}`;
+  const color = (k, v) => `  ${k}: "${v}"`, c = { primary: lead.brand, "on-primary": lead["on-brand"], background: lead.bg, surface: lead.surface, "on-surface": lead.text, muted: lead.muted, link: lead.link, accent: lead.accent, outline: lead["border-strong"], divider: lead.border, success: lead.success, warning: lead.warning, error: lead.danger, info: lead.info };
+  const part = (name, o) => `  ${name}:\n${Object.entries(o).map(([k, v]) => `    ${k}: "${v}"`).join("\n")}`, r = d.shape.radius.map((x) => (parseFloat(x) ? x : "0px"));
+  return `---
+version: alpha
+name: ${JSON.stringify(`${D.TEMPERAMENTS[d.temperament].name}, ${d.layout.name}, seed ${d.seed}`)}
+description: ${JSON.stringify(D.TEMPERAMENTS[d.temperament].gist)}
+colors:
+${Object.entries(c).map(([k, v]) => color(k, v)).join("\n")}
+typography:
+${[type("display", d.pairing.d, "3xl", 700), type("headline", d.pairing.d, "xl", 700), type("body", d.pairing.b, "base", 400), type("label", d.pairing.m, "sm", 500)].join("\n")}
+rounded:
+  sm: ${r[0]}
+  md: ${r[1]}
+  lg: ${r[2]}
+spacing:
+  sm: 8px
+  md: 16px
+  lg: 32px
+  xl: 64px
+components:
+${[part("page", full ? { backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}" } : { backgroundColor: "{colors.background}", textColor: "{colors.on-surface}", typography: "{typography.body}" }), part("panel", { backgroundColor: "{colors.surface}", textColor: "{colors.on-surface}", rounded: "{rounded.md}", padding: "{spacing.lg}" }), part("button-primary", full ? { backgroundColor: "{colors.on-primary}", textColor: "{colors.primary}", rounded: "{rounded.sm}", padding: "{spacing.md}" } : { backgroundColor: "{colors.primary}", textColor: "{colors.on-primary}", rounded: "{rounded.sm}", padding: "{spacing.md}" }), part("caption", { backgroundColor: "{colors.background}", textColor: "{colors.muted}", typography: "{typography.label}" }), part("text-link", { backgroundColor: "{colors.background}", textColor: "{colors.link}" }), part("highlight", { backgroundColor: "{colors.background}", textColor: "{colors.accent}" }), part("rule", { backgroundColor: "{colors.divider}" }), part("field-outline", { backgroundColor: "{colors.outline}" }), ...["success", "warning", "error", "info"].map((k) => part(`message-${k}`, { backgroundColor: "{colors.background}", textColor: `{colors.${k}}` }))].join("\n")}
+---
+
+`;
+}
+
 export function directionMarkdown(d) {
   const T = D.TEMPERAMENTS[d.temperament], list = (a) => a.map((x) => `- ${x}`).join("\n");
   const worst = [...d.palette.contrast.light, ...d.palette.contrast.dark].sort((a, b) => a.ratio / a.needs - b.ratio / b.needs)[0];
-  return `# Design direction: ${T.name}, ${d.layout.name.toLowerCase()}, ${d.signature.name.toLowerCase()}
+  return `${frontMatter(d)}# Design direction: ${T.name}, ${d.layout.name.toLowerCase()}, ${d.signature.name.toLowerCase()}
 
 Seed \`${d.seed}\`. ${D.KINDS[d.kind].name}. ${T.gist}
 ${d.brief ? `\nBrief: ${d.brief}\n` : ""}
@@ -102,16 +133,16 @@ ${d.brief ? `\nBrief: ${d.brief}\n` : ""}
 - **Motion, ${d.motion.name}:** ${d.motion.rule}
 - **Copy:** ${D.VOICES[d.temperament]}
 
-## Type
+## Colors
+Hue ${Math.round(d.palette.input.hue)}, ${d.palette.input.intensity}, chosen from ${d.hueFrom}. ${d.palette.contrast.light.length + d.palette.contrast.dark.length} pairs computed, ${d.palette.allPass ? "all pass" : "NOT all passing"}. Tightest: ${worst.pair} at ${worst.ratio}:1 (needs ${worst.needs}).${d.palette.note ? ` ${d.palette.note}` : ""}${d.brandColorNote ? ` ${d.brandColorNote}` : ""}
+
+## Typography
 ${d.pairing.d} for display, ${d.pairing.b} for body, ${d.pairing.m} for labels and code. ${d.pairing.why}
 Fontsource packages: ${[...new Set([d.pairing.d, d.pairing.b, d.pairing.m])].map((f) => `\`${slug(f)}\``).join(", ")}.
 
 | Token | Size | Line height | Tracking |
 | --- | --- | --- | --- |
 ${d.type.steps.map((s) => `| --text-${s.name} | ${s.minPx} to ${s.maxPx}px | ${s.lineHeight} | ${s.tracking} |`).join("\n")}
-
-## Color
-Hue ${Math.round(d.palette.input.hue)}, ${d.palette.input.intensity}, chosen from ${d.hueFrom}. ${d.palette.contrast.light.length + d.palette.contrast.dark.length} pairs computed, ${d.palette.allPass ? "all pass" : "NOT all passing"}. Tightest: ${worst.pair} at ${worst.ratio}:1 (needs ${worst.needs}).${d.palette.note ? ` ${d.palette.note}` : ""}${d.brandColorNote ? ` ${d.brandColorNote}` : ""}
 
 ## Sections
 ${d.sections.map((s, i) => `${i + 1}. **${s.name}, ${s.variant}.** ${s.how} ${s.note} Avoid: ${s.avoid}`).join("\n")}
@@ -131,10 +162,11 @@ ${list(D.PERF)}
 ${list(D.A11Y)}
 
 ## Before you call it done
-1. Render the page and take screenshots at 390px and 1440px wide, in light and dark.
-2. Look at them. Could this page belong to a different company if you swapped the logo? If yes, push the layout and the signature further.
-3. Check for horizontal scroll, clipped text, and focus outlines by tabbing through the page.
-4. Fix what you find, then look again. Two rounds is normal.
+1. Build the first screen by itself, render it and look at it before you build the rest. It sets everything that follows.
+2. Then render the whole page at 320px, 390px, 768px and 1440px wide, in light and dark. Look at the pictures, not the code.
+3. Could this page belong to a different company if you swapped the logo? If yes, push the layout and the signature further.
+4. Check for horizontal scroll, clipped text, and focus outlines by tabbing through the page.
+5. Fix what you find, then look again. Two rounds is normal.
 `;
 }
 

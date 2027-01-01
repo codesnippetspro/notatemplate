@@ -28,7 +28,7 @@ test("older clients: initialize, notify, list, call", async () => {
   assert.equal(i.protocolVersion, "2025-06-18"); assert.equal(i.resultType, undefined);
   assert.equal((await post(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }))).status, 202);
   const c = await (await post({ method: "tools/call", params: { name: "get_direction", arguments: { brief: "A bakery" } } }, { "mcp-protocol-version": "2025-06-18" })).json();
-  assert.match(c.result.content[0].text, /^# Design direction/);
+  assert.match(c.result.content[0].text, /^---\n[\s\S]*?\n---\n\n# Design direction/);
 });
 test("bad requests are answered, not thrown", async () => {
   for (const b of ["{", "[]", "null", "5", '{"jsonrpc":"2.0","id":1}']) assert.equal((await post(b)).status, 400);

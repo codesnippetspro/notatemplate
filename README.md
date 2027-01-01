@@ -53,7 +53,9 @@ Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The s
 | `src/tools.js` | The tool list shared by MCP and the HTTP API |
 | `src/mcp.js` | MCP server, 2026-07-28 and the older revisions |
 | `src/site/` | Pages, legal text, styles |
-| `public/brand/` | Logos and NaT the robot, in six poses |
+| `src/site/compare.js` | Every fact on the comparison pages. Change one here and the page, the markdown and the structured data follow |
+| `scripts/share-images.mjs` | Redraws the share images for those pages |
+| `public/brand/` | Logos and NaT the robot, in seven poses |
 | `brand/nat.py` | NaT's 3D model, in code. Renders with `pip install bpy` |
 | `src/client/nat3d.js` | The moving NaT on the contact page. The model is `public/brand/nat-3d.glb.gz` |
 | `brand/logos.py` | Draws the mark and the logos |
@@ -64,6 +66,6 @@ The wordmark in `src/site/pages.js` and the name in the docs commands in `src/si
 
 ## Credit
 
-Inspired by [TypeUI](https://github.com/bergside/typeui) (MIT). No files or text from it are included. Fonts come from [Fontsource](https://fontsource.org) under their own open source licenses.
+Inspired by [TypeUI](https://github.com/bergside/typeui) (MIT). No files or text from it are included. What we learned from other tools, and which ones, is at [notatemplate.dev/compare](https://notatemplate.dev/compare). Fonts come from [Fontsource](https://fontsource.org) under their own open source licenses.
 
 MIT licensed.

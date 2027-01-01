@@ -2,7 +2,7 @@ import bpy, math, sys
 from mathutils import Vector, Matrix, Euler
 V=Vector
 from math import sin, cos, pi, radians as rad
-# Usage: python3 brand/nat.py POSE SIZE SAMPLES OUT.png  (needs: pip install bpy). Poses: hello sketch tear check lost done.
+# Usage: python3 brand/nat.py POSE SIZE SAMPLES OUT.png  (needs: pip install bpy). Poses: hello sketch tear check compare lost done.
 # Give OUT.glb instead to export a light model with moving parts, for the contact page.
 pose=sys.argv[1]; size=int(sys.argv[2]); samples=int(sys.argv[3]); out=sys.argv[4]; GLB=out.endswith(".glb"); lod=lambda n,m: m if GLB else n
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -117,12 +117,12 @@ def sheet(par,M,w,h,curl=.25,marks=None,lines=True):
         o.modifiers.remove(s); lines=False
     if lines:
         patch(-w*.38,w*.18,h*.26,h*.37,INK); patch(-w*.38,-w*.02,h*.12,h*.21,INK)
-        patch(-w*.38,w*.38,-h*.2,h*.04,G if marks!="usual" else PU); patch(w*.02,w*.38,-h*.36,-h*.27,GR); patch(-w*.38,-w*.08,-h*.36,-h*.27,Y)
+        patch(-w*.38,w*.38,-h*.2,h*.04,{"usual":PU,"alt":R}.get(marks,G)); patch(w*.02,w*.38,-h*.36,-h*.27,GR); patch(-w*.38,-w*.08,-h*.36,-h*.27,Y)
     if marks=="usual" and pose=="check":
         rr=[pt(w*(.0+.47*cos(t)),h*(-.075+.19*sin(t))) for t in [2.2+6.6*i/40 for i in range(41)]]
         for u,z in zip(rr,rr[1:]): caps((u[0],u[1]-.035,u[2]),(z[0],z[1]-.035,z[2]),.014,.014,R,P)
     return P,pt
-root=empty(E(0,0,{"hello":17,"sketch":14,"tear":10,"check":-14,"lost":0,"done":18}.get(pose,16)))
+root=empty(E(0,0,{"hello":17,"sketch":14,"tear":10,"check":-14,"lost":0,"done":18,"compare":0}.get(pose,16)))
 # torso
 B=empty(T(0,0,0),root)
 lathe([(1e-3,1.03),(.3,1.03),(.42,1.05),(.55,1.12),(.63,1.24),(.665,1.38),(.655,1.385),(.645,1.4),(.655,1.415),(.668,1.42),(.672,1.55),(.655,1.75),(.6,1.98),(.52,2.16),(.4,2.27),(.24,2.31),(1e-3,2.31)],CR,B,None,.86)
@@ -152,7 +152,7 @@ def shoe(x,m,yaw):
     for i in(-1,0,1): slab(.06,.09,.05,.015,.012,INK,k_,T(i*.13,-.6,.07))
 shoe(-.36,R,-9); shoe(.36,G,11)
 # head
-hr={"hello":(-3,-9,-6),"sketch":(9,7,10),"tear":(-5,-6,-8),"check":(6,8,6),"lost":(4,13,-10),"done":(-4,9,-4)}[pose]
+hr={"hello":(-3,-9,-6),"sketch":(9,7,10),"tear":(-5,-6,-8),"check":(6,8,6),"lost":(4,13,-10),"done":(-4,9,-4),"compare":(5,-6,-16)}[pose]
 HEAD=H=empty(T(0,0,2.5)@E(*hr)@T(0,-.03,.86),root)
 w,h,d=2.2,1.72,1.42
 shell=slab(w,h,d,.5,.27,Y,H,None,.03)
@@ -182,7 +182,7 @@ def eye(kind,x,z,s=1,name="eye"):
     elif kind=="^":
         n=15;pt=[(x+.2*cos(pi-pi*i/n),z-.08+.2*sin(pi*i/n)) for i in range(n+1)]
         for i in range(n): caps((pt[i][0],yy+.01,pt[i][1]),(pt[i+1][0],yy+.01,pt[i+1][1]),.045,.045,EY,H)
-ey={"hello":("i","o"),"sketch":("o","i"),"tear":("o","sq"),"check":("-","o"),"lost":("sq","-"),"done":("^","o")}[pose]
+ey={"hello":("i","o"),"sketch":("o","i"),"tear":("o","sq"),"check":("-","o"),"lost":("sq","-"),"done":("^","o"),"compare":("i","o")}[pose]
 dx=.0; eye(ey[0],-.38+dx,.1,1,"eyeL"); eye(ey[1],.38+dx,.1,1,"eyeR"); H.name="head"
 if GLB: eye("^",-.38,.1,1,"happyL"); eye("^",.38,.1,1,"happyR")
 # arms
@@ -226,6 +226,9 @@ elif pose=="tear":
 elif pose=="check":
     P,_=sheet(root,T(.82,-.92,1.62)@E(-18,0,12),1.0,1.2,.16,"usual")
     arm(1,(1.02,-.15,1.55),(1.2,-.62,1.42),"grip",-70); arm(-1,(-1.0,-.3,1.68),(-.5,-.92,1.86),"grip",30,R); pencil(root,along((-.86,-1.05,2.3),(.3,-1.2,1.72)),.86,.07)
+elif pose=="compare":
+    sheet(root,T(-1.16,-.72,1.98)@E(-12,-9,16),1.0,1.25,.22,"alt"); sheet(root,T(1.16,-.72,2.02)@E(-12,9,-16),1.0,1.25,.22)
+    arm(-1,(-1.06,-.15,1.5),(-1.16,-.5,1.34),"grip",20,R); arm(1,(1.06,-.15,1.5),(1.16,-.5,1.38),"grip",-20)
 elif pose=="lost":
     arm(-1,(-1.02,-.12,1.6),(-1.4,-.42,1.86),"open",180,R); arm(1,(1.02,-.12,1.6),(1.4,-.42,1.86),"open",180)
 elif pose=="done":

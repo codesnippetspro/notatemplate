@@ -4,6 +4,7 @@ import * as D from "../engine/data.js";
 const N = SITE.name, C = SITE.company;
 const args = (t) => Object.entries(t.inputSchema.properties).map(([k, v]) => `| \`${k}\`${(t.inputSchema.required || []).includes(k) ? " (required)" : ""} | ${v.description || ""}${v.enum ? ` One of: ${v.enum.join(", ")}.` : ""} |`).join("\n");
 
+import { COMPARE } from "./compare.js";
 export const CONTENT = [
 { path: "/docs", title: "Docs", description: "Connect an agent by MCP, HTTP or a single sentence, and what every tool does.", md: `# Docs
 
@@ -58,6 +59,8 @@ For scripts, and for agents that prefer things simple. A finished DESIGN.md from
 \`\`\`
 curl "{{base}}/direction.md?brief=A+bakery+in+Breda&seed=4" -o DESIGN.md
 \`\`\`
+
+The file follows Google's open [DESIGN.md format](https://github.com/google-labs-code/design.md): colors, type, corners and spacing as tokens at the top, then the rules in plain English. Other tools that read DESIGN.md can use it too.
 
 Every tool below also answers to \`POST {{base}}/api/<tool name>\` with a JSON body. The full description is in [openapi.json](/openapi.json).
 
@@ -124,6 +127,8 @@ The pad on the front page is the tool itself. Each sheet is a seed, and the text
 
 The idea of giving agents a design file was already out there. [TypeUI](https://github.com/bergside/typeui) by Bergside, which is open source under the MIT license, was the starting point for our thinking. ${N} is written from scratch and contains none of its files. If you'd like a large collection of ready made styles, go and look at theirs.
 
+We've learned from others since. [The comparisons](/compare) say what, and from whom.
+
 The moving robot on the contact page is drawn with [three.js](https://threejs.org), also MIT licensed.
 
 The typefaces come from [Fontsource](https://fontsource.org) and are open source, by designers considerably more patient than us.
@@ -132,12 +137,13 @@ The typefaces come from [Fontsource](https://fontsource.org) and are open source
 
 Logo: {{base}}/brand/logo-light.svg (light backgrounds), {{base}}/brand/logo-dark.svg (dark backgrounds). Mark: {{base}}/brand/mark.svg. All are also available as png.
 
-NaT, the robot, in six poses: {{base}}/brand/nat-hello.png, and the same with sketch, tear, check, lost or done. Also as webp. Everything at once: {{base}}/brand/not-a-template-brand-kit.zip
+NaT, the robot, in seven poses: {{base}}/brand/nat-hello.png, and the same with sketch, tear, compare, check, lost or done. Also as webp. Everything at once: {{base}}/brand/not-a-template-brand-kit.zip
 
 Colors: mat green #12564a, ruler yellow #ffcc58, pencil red #c4260f, ink #16211e, deep green #0c4037, mist #edf1e6, paper #ffffff.
 
 Type: Familjen Grotesk for text, Martian Mono for code.
 ` },
+...COMPARE,
 { path: "/contact", title: "Contact", description: "Tell us about a bug, an idea or a sheet. A person reads it.", form: true, md: `# Talk to a person
 
 Found a bug, have an idea, or got a sheet so ugly it deserves an audience? Tell us. Include the brief and the sheet number if there is one, so we can see it too.

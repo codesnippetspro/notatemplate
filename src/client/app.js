@@ -39,7 +39,7 @@ if (padEl) {
     if (!n) { say($("#caption"), "The usual"); say($("#detail"), "It’s what everyone gets if they don’t ask for anything else. Pull the corner and I’ll draw you a better one."); $("#verso").textContent = "There's nothing on the back of this one. Nobody decided anything, which is rather the trouble with it."; return; }
     const t = await get(n), f = t.fonts.display.family === t.fonts.body.family ? t.fonts.body.family : `${t.fonts.display.family} and ${t.fonts.body.family}`;
     say($("#caption"), `Sheet ${n}: ${t.temperament}`); say($("#detail"), `${t.layout}, with ${t.signature.toLowerCase()}${t.groundId === "light" ? "" : t.groundId === "dark" ? ", dark first" : ", in full color"}. Set in ${f}.`);
-    say($("#line"), `Read ${link()} and build my site from it.`); say($("#verso"), t.markdown);
+    say($("#line"), `Read ${link()} and build my site from it.`); say($("#verso"), t.markdown.replace(/^---\n[\s\S]*?\n---\n+/, ""));
   }
   const trouble = (e) => { nat("lost"); say($("#pad-status"), e?.known ? e.message : "We couldn't load the next sheet. Check your connection and try again."); };
   const pad = createPad(padEl, { still, async onTear() { n++; await draw(pad.flat, n); await label(); say($("#pad-status"), ""); draw(pad.under, n + 1).catch(() => {}); } });

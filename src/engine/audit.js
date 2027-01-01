@@ -52,6 +52,18 @@ export function audit(source) {
   i = low.indexOf("lorem ipsum");
   if (i >= 0) add("originality", "high", "lorem", "Placeholder text left in.", "Write the real copy.", i < markup.length ? markup.toLowerCase().indexOf("lorem ipsum") : -1);
 
+  // Tells that several other tools agree on. Each needs to happen more than once before it counts.
+  const kickers = [...markup.matchAll(/<(?:p|span|div)\b[^>]{0,300}>([^<]{2,40})<\/(?:p|span|div)>\s{0,20}<h[1-3]\b/gi)];
+  if (kickers.length >= 3) add("originality", "medium", "kickers", `${kickers.length} headings have a small label on top.`, "Keep the label only where it says something the heading doesn't.", kickers[0].index);
+  const odd = markup.match(/<h1\b[^>]{0,300}>[^<]{2,120}<(?:em|i|span|mark)\b[^>]{0,300}>[^<\s]{2,30}<\/(?:em|i|span|mark)>/i);
+  if (odd) add("originality", "low", "accent-word", "One word of the headline is styled differently.", "Let the whole sentence do the work, or change the sentence.", odd.index);
+  const counted = [...markup.matchAll(/>\s{0,10}0([1-9])\s{0,3}[./]?\s{0,10}</g)].map((m) => +m[1]);
+  if ([1, 2, 3].every((x) => counted.includes(x)) && !/<ol\b/i.test(markup)) add("originality", "low", "numbered", "Items are numbered 01, 02, 03 but are not an ordered list.", "Number things only if the order matters, and use an ol when it does.", markup.search(/>\s{0,10}01\s{0,3}[./]?\s{0,10}</));
+  const hexes = [...new Set((css.match(/#[0-9a-f]{6}\b/gi) || []).map((x) => x.toLowerCase()))].slice(0, 200).map(hexToOklch), cream = hexes.some(([l, c, h]) => l > .94 && l < .985 && c > .008 && c < .03 && h > 70 && h < 110), clay = hexes.some(([l, c, h]) => l > .58 && l < .74 && c > .09 && c < .16 && h > 32 && h < 52);
+  if (cream && clay) add("originality", "medium", "cream-and-clay", "Cream background with a clay accent, a common default palette.", "Take the colors from the subject; make_palette suggests a set.", src.search(/#[0-9a-f]{6}\b/i));
+  const nested = markup.match(/<div\b[^>]{0,200}class\s*=\s*["'][^"']{0,80}\bcard\b[^>]{0,200}>(?:(?!<\/div>)[\s\S]){0,400}<div\b[^>]{0,200}class\s*=\s*["'][^"']{0,80}\bcard\b/i);
+  if (nested) add("originality", "medium", "nested-card", "A card inside a card.", "Use spacing or a line to group things inside a card.", nested.index);
+
   // Accessibility
   if (isHtml) {
     const full = /<html\b/i.test(src);
@@ -90,6 +102,8 @@ export function audit(source) {
   if (/outline\s*:\s*(none|0)\b/i.test(css) && !/:focus-visible/i.test(css)) add("accessibility", "high", "focus", "Outline removed with no :focus-visible replacement.", "Add a 2px outline on :focus-visible.", at(/outline\s*:\s*(none|0)\b/i));
   if (/@keyframes|animation\s*:|transition\s*:/i.test(css) && !/prefers-reduced-motion/i.test(css)) add("accessibility", "medium", "reduced-motion", "Motion without a prefers-reduced-motion rule.", "Wrap motion in @media (prefers-reduced-motion: no-preference).", at(/@keyframes|animation\s*:|transition\s*:/i));
   if (/transition\s*:\s*all\b/i.test(css)) add("performance", "low", "transition-all", "transition: all animates properties you did not intend.", "List the properties.", at(/transition\s*:\s*all\b/i));
+  const tiny = css.match(/font-size\s*:\s*(?:([0-9]|1[01])(?:\.\d+)?px|0?\.(?:[0-5]\d*|6[0-7]\d*)rem)/i);
+  if (tiny) add("accessibility", "medium", "tiny-text", `Very small text (${tiny[0].split(":")[1].trim()}).`, "Use at least 12px, and 16px for anything people have to read.", src.indexOf(tiny[0]));
   if (/@font-face/i.test(css) && !/font-display/i.test(css)) add("performance", "medium", "font-display", "@font-face without font-display.", "Add font-display: swap.", at(/@font-face/i));
   const vars = {};
   for (const m of css.matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-f]{3,6})\s*[;}]/gi)) vars[m[1]] ??= m[2];
@@ -113,3 +127,6 @@ export function audit(source) {
     next: "Render the page at 390px and 1440px, look at the screenshots, and compare them with the direction's layout and signature rules.",
   };
 }
+
+/** How many different things audit() looks for. */
+export const AUDIT_CHECKS = new Set([...audit.toString().matchAll(/add\("\w+", [^,]+, "([\w-]+)"/g)].map((m) => m[1])).size;

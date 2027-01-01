@@ -43,3 +43,7 @@ test("pinning one part leaves the rest alone", () => {
   const a = direction({ brief: "A tea shop", seed: 7 }), b = direction({ brief: "A tea shop", seed: 7, layout: "ticket", background: "dark" });
   assert.equal(b.layout.id, "ticket"); assert.equal(b.ground.id, "dark"); for (const k of ["pairing", "signature", "shape", "surface", "motion"]) assert.equal(a[k].id, b[k].id); assert.deepEqual(a.palette, b.palette);
 });
+test("design files pass Google's DESIGN.md linter", async () => {
+  const { lint } = await import("@google/design.md/linter");
+  for (let i = 1; i <= 120; i++) { const bad = lint(directionMarkdown(direction({ brief: "A tea shop", seed: i }))).findings.filter((f) => f.severity !== "info"); assert.deepEqual(bad, [], `seed ${i}`); }
+});

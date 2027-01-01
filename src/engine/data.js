@@ -224,6 +224,8 @@ export const SLOP = [
   "No centered everything. Pick a left edge and keep it.",
   "No 'floating' decorative blobs, orbs, sparkles or grid backgrounds behind the hero.",
   "No card inside a card. No shadow plus border plus radius on the same element.",
+  "No small label above every heading, no numbers on things that have no order, and no single word of a headline in another color or in italics.",
+  "No cream page with a thin serif and a clay accent, unless the brief is about clay.",
   "No copy that could be on any site: elevate, unlock, seamless, supercharge, revolutionize, game changer, next level.",
   "No fake content. No lorem ipsum, invented testimonials, made up logos or placeholder metrics.",
 ];
@@ -245,6 +247,7 @@ export const A11Y = [
   "Targets are at least 44 by 44 CSS pixels, or 24 with enough spacing.",
   "One h1 per page. Headings do not skip levels. Landmarks: header, nav, main, footer.",
   "All functionality works with the keyboard alone, in a sensible order.",
+  "Form fields use text of 16px or larger, or iOS zooms the page when someone taps one. Never block pasting.",
   "Images have alt text that says what they show; decorative ones have empty alt.",
   "Forms have real labels, and errors are announced and described in text, not color alone.",
   "Honor prefers-reduced-motion and prefers-color-scheme. Text can be zoomed to 200 percent without loss.",
