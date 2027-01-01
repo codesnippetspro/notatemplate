@@ -10,31 +10,31 @@ const attr = (tag, name) => { const m = tag.match(new RegExp(`\\s${name}(?:\\s*=
 const isPurple = (hex) => { const c = parseHex(hex) && hexToOklch(hex); return !!c && c[1] > 0.08 && c[2] >= 275 && c[2] <= 325; };
 
 const MARKUP = [
-  ["accessibility", "high", "fake-button", /<(?:div|span|li|p|img)\b(?![^>]{0,800}\brole\s*=)[^>]{0,800}\sonclick\s*=/gi, "Something clickable that isn't a button.", "Use a button. Keyboards and screen readers can't find this one."],
-  ["accessibility", "medium", "dead-link", /<a\b[^>]{0,800}\shref\s*=\s*["'](?:#|javascript:\s*(?:void\(?\s*0\)?|)\s*;?|)["'][^>]{0,800}>/gi, "# links that go nowhere.", "Give them an address, or make them buttons."],
+  ["accessibility", "high", "fake-button", /<(?:div|span|li|p|img)\b(?![^<>]{0,800}\brole\s*=)[^<>]{0,800}\sonclick\s*=/gi, "Something clickable that isn't a button.", "Use a button. Keyboards and screen readers can't find this one."],
+  ["accessibility", "medium", "dead-link", /<a\b[^<>]{0,800}\shref\s*=\s*["'](?:#|javascript:\s*(?:void\(?\s*0\)?|)\s*;?|)["'][^<>]{0,800}>/gi, "# links that go nowhere.", "Give them an address, or make them buttons."],
   ["accessibility", "medium", "tabindex", /\stabindex\s*=\s*["']?[1-9]\d*/gi, "A tabindex above zero, which shuffles the order for keyboard users.", "Use 0, and put things in the right order in the HTML."],
   ["accessibility", "high", "paste", /\sonpaste\s*=\s*["'][^"']{0,80}(?:return false|preventDefault)/gi, "Pasting is blocked.", "Let people paste. It's how password managers work."],
-  ["accessibility", "medium", "autofocus", /<(?:input|textarea|select)\b[^>]{0,800}\sautofocus\b/gi, "A field grabs the focus when the page opens.", "Let people arrive first. It's fine inside a dialog."],
-  ["accessibility", "high", "refresh", /<meta\b[^>]{0,300}http-equiv\s*=\s*["']?refresh/gi, "The page reloads or moves by itself.", "Let people decide, or redirect on the server."],
-  ["accessibility", "high", "hidden-focus", /<(?:a|button|input|select|textarea)\b[^>]{0,800}\saria-hidden\s*=\s*["']?true/gi, "Hidden for screen readers, but the keyboard still lands on it.", "Remove aria-hidden, or add inert to the whole part."],
-  ["accessibility", "low", "redundant-role", /<(?:button\b[^>]{0,500}\srole\s*=\s*["']?button|nav\b[^>]{0,500}\srole\s*=\s*["']?navigation|main\b[^>]{0,500}\srole\s*=\s*["']?main|ul\b[^>]{0,500}\srole\s*=\s*["']?list\b)/gi, "A role that says what the element already is.", "Leave it out."],
-  ["accessibility", "medium", "empty-heading", /<h([1-6])\b[^>]{0,500}>\s{0,200}<\/h\1>/gi, "A heading with nothing in it.", "Fill it or remove it."],
+  ["accessibility", "medium", "autofocus", /<(?:input|textarea|select)\b[^<>]{0,800}\sautofocus\b/gi, "A field grabs the focus when the page opens.", "Let people arrive first. It's fine inside a dialog."],
+  ["accessibility", "high", "refresh", /<meta\b[^<>]{0,300}http-equiv\s*=\s*["']?refresh/gi, "The page reloads or moves by itself.", "Let people decide, or redirect on the server."],
+  ["accessibility", "high", "hidden-focus", /<(?:a|button|input|select|textarea)\b[^<>]{0,800}\saria-hidden\s*=\s*["']?true/gi, "Hidden for screen readers, but the keyboard still lands on it.", "Remove aria-hidden, or add inert to the whole part."],
+  ["accessibility", "low", "redundant-role", /<(?:button\b[^<>]{0,500}\srole\s*=\s*["']?button|nav\b[^<>]{0,500}\srole\s*=\s*["']?navigation|main\b[^<>]{0,500}\srole\s*=\s*["']?main|ul\b[^<>]{0,500}\srole\s*=\s*["']?list\b)/gi, "A role that says what the element already is.", "Leave it out."],
+  ["accessibility", "medium", "empty-heading", /<h([1-6])\b[^<>]{0,500}>\s{0,200}<\/h\1>/gi, "A heading with nothing in it.", "Fill it or remove it."],
   ["accessibility", "medium", "moving-tags", /<(?:marquee|blink)\b/gi, "A marquee or blink element.", "It's a charming idea. Use CSS, with a way to stop it."],
-  ["accessibility", "low", "title-only", /<(?:input|select|textarea)\b(?![^>]{0,800}\saria-label)(?![^>]{0,800}\sid\s*=)[^>]{0,800}\stitle\s*=/gi, "A field explained only by a tooltip.", "Phones don't have tooltips. Use a label."],
+  ["accessibility", "low", "title-only", /<(?:input|select|textarea)\b(?![^<>]{0,800}\saria-label)(?![^<>]{0,800}\sid\s*=)[^<>]{0,800}\stitle\s*=/gi, "A field explained only by a tooltip.", "Phones don't have tooltips. Use a label."],
   ["accessibility", "medium", "bad-alt", /\salt\s*=\s*["'](?:image|photo|picture|img|icon|[^"']{0,80}\.(?:png|jpe?g|webp|gif|svg))["']/gi, "Alt text that says image, or a file name.", "Say what's in it, or leave it empty for decoration."],
   ["accessibility", "low", "br-layout", /(?:<br\s*\/?>\s{0,20}){3,}/gi, "Line breaks used for spacing.", "Use margin or gap."],
   ["performance", "high", "document-write", /document\.write\s*\(/g, "document.write blocks the page.", "Add elements another way."],
   ["performance", "medium", "inline-data", /src\s*=\s*["']data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]{20000,}/gi, "A large picture baked into the HTML.", "Link to a file, so it can be cached."],
-  ["performance", "low", "old-formats", /<img\b[^>]{0,800}\ssrc\s*=\s*["'][^"']{1,300}\.(?:png|jpe?g)(?:\?[^"']{0,100})?["']/gi, "# pictures as PNG or JPG.", "WebP or AVIF is usually half the size.", 4],
-  ["performance", "low", "no-srcset", /<img\b(?![^>]{0,1400}\ssrcset)(?=[^>]{0,1400}\ssrc\s*=\s*["'][^"']{1,400}\.(?:png|jpe?g|webp|avif)\b)[^>]{0,800}\swidth\s*=\s*["']?(?:1[2-9]\d\d|[2-9]\d{3})/gi, "A very wide picture, the same one for every screen.", "Add srcset with a smaller version for phones."],
-  ["performance", "medium", "many-scripts", /<script\b[^>]{0,800}\ssrc\s*=/gi, "# separate scripts.", "Combine them, or ask which ones anybody would miss.", 12],
+  ["performance", "low", "old-formats", /<img\b[^<>]{0,800}\ssrc\s*=\s*["'][^"']{1,300}\.(?:png|jpe?g)(?:\?[^"']{0,100})?["']/gi, "# pictures as PNG or JPG.", "WebP or AVIF is usually half the size.", 4],
+  ["performance", "low", "no-srcset", /<img\b(?![^<>]{0,1400}\ssrcset)(?=[^<>]{0,1400}\ssrc\s*=\s*["'][^"']{1,400}\.(?:png|jpe?g|webp|avif)\b)[^<>]{0,800}\swidth\s*=\s*["']?(?:1[2-9]\d\d|[2-9]\d{3})/gi, "A very wide picture, the same one for every screen.", "Add srcset with a smaller version for phones."],
+  ["performance", "medium", "many-scripts", /<script\b[^<>]{0,800}\ssrc\s*=/gi, "# separate scripts.", "Combine them, or ask which ones anybody would miss.", 12],
   ["performance", "medium", "jquery", /jquery[.-](?:1|2)\.[\d.]+/gi, "An old version of jQuery.", "Browsers can do most of this by themselves now."],
   ["performance", "low", "inline-styles", /\sstyle\s*=\s*["'](?!\s*(?:--|background:))[^"']{10,}/gi, "# inline styles.", "Move them to a class, so they can be changed in one place.", 40],
   ["originality", "medium", "hotlinked", /(?:images\.unsplash\.com|source\.unsplash\.com|picsum\.photos|placehold\.co|via\.placeholder\.com|placekitten\.com|i\.pravatar\.cc|randomuser\.me)/gi, "A placeholder or stock picture, loaded from somebody else's server.", "Use your own pictures, from your own server."],
-  ["originality", "medium", "announcement", /<(?:span|div|a|p)\b[^>]{0,400}>\s{0,40}(?:<[^>]{1,200}>\s{0,40}){0,3}(?:\u2728|\u{1F389}|\u{1F680})?\s{0,10}(?:Introducing|Announcing|Now in beta|New:|What's new)\b[^<]{0,60}<\/(?:span|div|a|p)>[\s\S]{0,400}?<h1\b/giu, "A little announcement pill above the headline.", "If it's news, put it in the headline. If it isn't, leave it out."],
+  ["originality", "medium", "announcement", /<(?:span|div|a|p)\b[^<>]{0,400}>\s{0,40}(?:<[^<>]{1,200}>\s{0,40}){0,3}(?:\u2728|\u{1F389}|\u{1F680})?\s{0,10}(?:Introducing|Announcing|Now in beta|New:|What's new)\b[^<]{0,60}<\/(?:span|div|a|p)>[\s\S]{0,400}?<h1\b/giu, "A little announcement pill above the headline.", "If it's news, put it in the headline. If it isn't, leave it out."],
   ["originality", "medium", "stars", /(?:\u2605|\u2B50\uFE0F?){5}/gu, "Five stars, from nobody in particular.", "Link to where they came from, or leave them out."],
   ["originality", "medium", "round-numbers", />\s{0,20}(?:10,?000\+|100,?000\+|10K\+|50K\+|100K\+|1M\+|10M\+|99\.9+\s?%|24\/7)\s{0,20}</gi, "# suspiciously round numbers.", "Use the real ones. 8,214 is more convincing than 10,000+.", 2],
-  ["originality", "low", "twin-buttons", />\s{0,20}Get started\s{0,20}(?:<[^>]{1,200}>\s{0,20}){1,6}(?:Learn more|Watch demo|Book a demo|View demo)\s{0,20}</gi, "Get started, next to Learn more.", "Say what happens: Book a table, See the prices."],
+  ["originality", "low", "twin-buttons", />\s{0,20}Get started\s{0,20}(?:<[^<>]{1,200}>\s{0,20}){1,6}(?:Learn more|Watch demo|Book a demo|View demo)\s{0,20}</gi, "Get started, next to Learn more.", "Say what happens: Book a table, See the prices."],
   ["originality", "low", "dead-social", /href\s*=\s*["']https?:\/\/(?:www\.)?(?:twitter|x|facebook|instagram|linkedin|github|youtube)\.com\/?["']/gi, "Social links that go to a homepage instead of an account.", "Link to yours, or leave them out."],
   ["originality", "high", "placeholder-copy", /(?:\[(?:your|insert) [^\]]{1,40}\]|your (?:company|tagline|headline) here|insert (?:text|copy|image) here|hello@example\.com|123 main st)/gi, "Placeholder text left in.", "Write the real thing."],
 ];
@@ -92,7 +92,7 @@ export function audit(source) {
     }
     markup += src.slice(pos);
   }
-  const text = markup.replace(/<[^>]{0,1500}>/g, " ");
+  const text = markup.replace(/<[^<>]{0,1500}>/g, " ");
 
   // Originality
   for (const m of src.matchAll(/(?:linear|radial|conic)-gradient\(([^;{}]{0,400})/gi)) {
@@ -113,22 +113,22 @@ export function audit(source) {
   if (i >= 0) add("originality", "high", "lorem", "Placeholder text left in.", "Write the real copy.", i < markup.length ? markup.toLowerCase().indexOf("lorem ipsum") : -1);
 
   // Tells that several other tools agree on. Each needs to happen more than once before it counts.
-  const kickers = [...markup.matchAll(/<(?:p|span|div)\b[^>]{0,300}>([^<]{2,40})<\/(?:p|span|div)>\s{0,20}<h[1-3]\b/gi)];
+  const kickers = [...markup.matchAll(/<(?:p|span|div)\b[^<>]{0,300}>([^<]{2,40})<\/(?:p|span|div)>\s{0,20}<h[1-3]\b/gi)];
   if (kickers.length >= 3) add("originality", "medium", "kickers", `${kickers.length} headings have a small label on top.`, "Keep the label only where it says something the heading doesn't.", kickers[0].index);
-  const odd = markup.match(/<h1\b[^>]{0,300}>[^<]{2,120}<(?:em|i|span|mark)\b[^>]{0,300}>[^<\s]{2,30}<\/(?:em|i|span|mark)>/i);
+  const odd = markup.match(/<h1\b[^<>]{0,300}>[^<]{2,120}<(?:em|i|span|mark)\b[^<>]{0,300}>[^<\s]{2,30}<\/(?:em|i|span|mark)>/i);
   if (odd) add("originality", "low", "accent-word", "One word of the headline is styled differently.", "Let the whole sentence do the work, or change the sentence.", odd.index);
   const counted = [...markup.matchAll(/>\s{0,10}0([1-9])\s{0,3}[./]?\s{0,10}</g)].map((m) => +m[1]);
   if ([1, 2, 3].every((x) => counted.includes(x)) && !/<ol\b/i.test(markup)) add("originality", "low", "numbered", "Items are numbered 01, 02, 03 but are not an ordered list.", "Number things only if the order matters, and use an ol when it does.", markup.search(/>\s{0,10}01\s{0,3}[./]?\s{0,10}</));
   const hexes = [...new Set((css.match(/#[0-9a-f]{6}\b/gi) || []).map((x) => x.toLowerCase()))].slice(0, 200).map(hexToOklch), cream = hexes.some(([l, c, h]) => l > .94 && l < .985 && c > .008 && c < .03 && h > 70 && h < 110), clay = hexes.some(([l, c, h]) => l > .58 && l < .74 && c > .09 && c < .16 && h > 32 && h < 52);
   if (cream && clay) add("originality", "medium", "cream-and-clay", "Cream background with a clay accent, a common default palette.", "Take the colors from the subject; make_palette suggests a set.", src.search(/#[0-9a-f]{6}\b/i));
-  const nested = markup.match(/<div\b[^>]{0,200}class\s*=\s*["'][^"']{0,80}\bcard\b[^>]{0,200}>(?:(?!<\/div>)[\s\S]){0,400}<div\b[^>]{0,200}class\s*=\s*["'][^"']{0,80}\bcard\b/i);
+  const nested = markup.match(/<div\b[^<>]{0,200}class\s*=\s*["'][^"']{0,80}\bcard\b[^<>]{0,200}>(?:(?!<\/div>)[\s\S]){0,400}<div\b[^<>]{0,200}class\s*=\s*["'][^"']{0,80}\bcard\b/i);
   if (nested) add("originality", "medium", "nested-card", "A card inside a card.", "Use spacing or a line to group things inside a card.", nested.index);
 
   // Accessibility
   if (isHtml) {
     const full = /<html\b/i.test(src);
-    if (full && !/<html[^>]{0,1500}\slang\s*=/i.test(src)) add("accessibility", "high", "lang", "The html element has no lang attribute.", 'Add lang="en" (or the real language).', src.search(/<html\b/i));
-    if (full && !/<meta[^>]{1,1500}name\s*=\s*["']?viewport/i.test(src)) add("accessibility", "high", "viewport", "No viewport meta tag.", '<meta name="viewport" content="width=device-width, initial-scale=1">');
+    if (full && !/<html[^<>]{0,1500}\slang\s*=/i.test(src)) add("accessibility", "high", "lang", "The html element has no lang attribute.", 'Add lang="en" (or the real language).', src.search(/<html\b/i));
+    if (full && !/<meta[^<>]{1,1500}name\s*=\s*["']?viewport/i.test(src)) add("accessibility", "high", "viewport", "No viewport meta tag.", '<meta name="viewport" content="width=device-width, initial-scale=1">');
     if (full && !/<title>\s*\S/i.test(src)) add("accessibility", "high", "title", "The page has no title.", "Add a specific title element.");
     if (full && !/<main\b/i.test(src)) add("accessibility", "medium", "main", "No main landmark.", "Wrap the page content in main.");
     i = src.search(/user-scalable\s*=\s*no|maximum-scale\s*=\s*1\b/i);
@@ -137,23 +137,23 @@ export function audit(source) {
     const h1 = heads.filter((h) => h[1] === "1").length;
     if (full && h1 !== 1) add("accessibility", "medium", "h1", `Found ${h1} h1 elements.`, "Use exactly one.");
     for (let n = 1; n < heads.length; n++) if (+heads[n][1] > +heads[n - 1][1] + 1) { add("accessibility", "medium", "heading-skip", `Heading jumps from h${heads[n - 1][1]} to h${heads[n][1]}.`, "Do not skip levels.", heads[n].index); break; }
-    const labels = new Set([...markup.matchAll(/<label\b[^>]{0,1500}\sfor\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => m[1]));
+    const labels = new Set([...markup.matchAll(/<label\b[^<>]{0,1500}\sfor\s*=\s*["']?([^"'\s>]+)/gi)].map((m) => m[1]));
     let fields = 0;
-    for (const m of markup.matchAll(/<(input|select|textarea)\b[^>]{0,1500}>/gi)) {
+    for (const m of markup.matchAll(/<(input|select|textarea)\b[^<>]{0,1500}>/gi)) {
       if (++fields > 300) break;
       if (/^(hidden|submit|button|reset|image)$/i.test(attr(m[0], "type") || "")) continue;
       const before = markup.slice(0, m.index), wrapped = before.lastIndexOf("<label") > before.lastIndexOf("</label");
       if (!wrapped && !attr(m[0], "aria-label") && !attr(m[0], "aria-labelledby") && !labels.has(attr(m[0], "id"))) add("accessibility", "high", "label", "Form field without a label.", "Add a visible label linked with for and id.", m.index);
     }
     let n = 0;
-    for (const m of markup.matchAll(/<img\b[^>]{0,1500}>/gi)) {
+    for (const m of markup.matchAll(/<img\b[^<>]{0,1500}>/gi)) {
       n++;
       if (attr(m[0], "alt") === null) add("accessibility", "high", "alt", "Image without alt.", 'Describe it, or alt="" if decorative.', m.index);
       if ((attr(m[0], "width") === null || attr(m[0], "height") === null) && !/aspect-ratio/.test(m[0])) add("performance", "medium", "img-size", "Image without width and height, which causes layout shift.", "Set both attributes to the intrinsic size.", m.index);
       if (n === 1 && /lazy/i.test(attr(m[0], "loading") || "")) add("performance", "medium", "lazy-first", "The first image is lazy loaded, which delays it if it is in the first screen.", "Remove loading=lazy from it.", m.index);
     }
-    const head = (src.match(/<head\b[^>]{0,1500}>([\s\S]*?)<\/head>/i) || ["", ""])[1];
-    for (const m of head.matchAll(/<script\b[^>]{0,1500}\ssrc\s*=[^>]{0,1500}>/gi)) if (!/\s(defer|async)\b|type\s*=\s*["']?module/i.test(m[0])) add("performance", "high", "blocking-script", "Render blocking script in head.", "Add defer or type=module.", src.indexOf(m[0]));
+    const head = (src.match(/<head\b[^<>]{0,1500}>([\s\S]*?)<\/head>/i) || ["", ""])[1];
+    for (const m of head.matchAll(/<script\b[^<>]{0,1500}\ssrc\s*=[^<>]{0,1500}>/gi)) if (!/\s(defer|async)\b|type\s*=\s*["']?module/i.test(m[0])) add("performance", "high", "blocking-script", "Render blocking script in head.", "Add defer or type=module.", src.indexOf(m[0]));
     if (/fonts\.googleapis\.com/i.test(head)) add("performance", "low", "remote-fonts", "Fonts load from Google, which costs an extra connection and shares visitor IP addresses with a third party.", "Self host the WOFF2 files.", src.indexOf("fonts.googleapis.com"));
     if (/cdn\.tailwindcss\.com|@tailwindcss\/browser/.test(src)) add("performance", "high", "tailwind-cdn", "Tailwind compiles in the browser.", "Build the CSS ahead of time.", src.search(/cdn\.tailwindcss\.com|@tailwindcss\/browser/));
   }
@@ -180,26 +180,26 @@ export function audit(source) {
 
 
   // More of the same, one line each. [area, severity, id, where to look, pattern, what, fix, how often it takes]
-  const body = markup.slice(Math.max(0, markup.search(/<body\b/i))), full = isHtml && /<html\b/i.test(src), tags = (n) => [...markup.matchAll(new RegExp(`<${n}\\b[^>]{0,1500}>`, "gi"))].slice(0, 400);
+  const body = markup.slice(Math.max(0, markup.search(/<body\b/i))), full = isHtml && /<html\b/i.test(src), tags = (n) => [...markup.matchAll(new RegExp(`<${n}\\b[^<>]{0,1500}>`, "gi"))].slice(0, 400);
   if (isHtml) for (const [area, sev, id, re, what, fix, times = 1] of MARKUP) { const m = [...(/^(document-write|jquery)$/.test(id) ? src : markup).matchAll(re)].slice(0, 200); if (m.length >= times) add(area, sev, id, what.replace("#", m.length), fix, m[0].index); }
   for (const [area, sev, id, re, what, fix, times = 1] of STYLE_RULES) { const m = [...css.matchAll(re)].slice(0, 400); if (m.length >= times) add(area, sev, id, what.replace("#", m.length), fix, src.indexOf(m[0][0].trim().slice(0, 120))); }
   if (isHtml) {
-    for (const m of markup.matchAll(/<(button|a)\b([^>]{0,1000})>([\s\S]{0,600}?)<\/\1>/gi)) { const bare = m[3].replace(/<svg[\s\S]*?<\/svg>/gi, (x) => (x.match(/<title>([^<]+)/i) || ["", ""])[1]).replace(/<img\b[^>]*alt\s*=\s*["']([^"']+)["'][^>]*>/gi, "$1").replace(/<[^>]+>/g, "").trim(), named = attr(m[0], "aria-label") || attr(m[0], "aria-labelledby") || attr(m[0], "title"); if (!bare && !named) add("accessibility", "high", "nameless", `A ${m[1].toLowerCase() === "a" ? "link" : "button"} without a name.`, "Add text, or an aria-label when it is only an icon.", m.index); else if (m[1].toLowerCase() === "a" && /^(click here|here|read more|learn more|more|link|this)$/i.test(bare) && !named) add("accessibility", "low", "vague-link", `A link that only says "${bare}".`, "Say where it goes.", m.index); }
+    for (const m of markup.matchAll(/<(button|a)\b([^<>]{0,1000})>([\s\S]{0,600}?)<\/\1>/gi)) { const bare = m[3].replace(/<svg[\s\S]*?<\/svg>/gi, (x) => (x.match(/<title>([^<]+)/i) || ["", ""])[1]).replace(/<img\b[^<>]*alt\s*=\s*["']([^"']+)["'][^<>]*>/gi, "$1").replace(/<[^<>]+>/g, "").trim(), named = attr(m[0], "aria-label") || attr(m[0], "aria-labelledby") || attr(m[0], "title"); if (!bare && !named) add("accessibility", "high", "nameless", `A ${m[1].toLowerCase() === "a" ? "link" : "button"} without a name.`, "Add text, or an aria-label when it is only an icon.", m.index); else if (m[1].toLowerCase() === "a" && /^(click here|here|read more|learn more|more|link|this)$/i.test(bare) && !named) add("accessibility", "low", "vague-link", `A link that only says "${bare}".`, "Say where it goes.", m.index); }
     const ids = {}; for (const m of markup.matchAll(/\sid\s*=\s*["']([^"']{1,120})["']/gi)) { ids[m[1]] = (ids[m[1]] || 0) + 1; if (ids[m[1]] === 2) add("accessibility", "medium", "duplicate-id", `The id "${m[1].slice(0, 40)}" is used twice.`, "Labels and links only find the first one. Make it unique.", m.index); }
     for (const [m] of tags("input").map((x) => [x])) { const n = `${attr(m[0], "name") || ""} ${attr(m[0], "id") || ""}`, t = (attr(m[0], "type") || "text").toLowerCase(); if (t === "text" && /e-?mail/i.test(n)) add("accessibility", "medium", "input-type", "An email field that isn't of type email.", 'Use type="email", so phones show the right keyboard.', m.index); else if (t === "text" && /\b(phone|tel|mobile)\b/i.test(n)) add("accessibility", "medium", "input-type", "A phone field that isn't of type tel.", 'Use type="tel".', m.index); if ((t === "email" || t === "password" || t === "tel") && attr(m[0], "autocomplete") === null) add("accessibility", "low", "autocomplete", `A ${t} field without autocomplete.`, "Say what it is, so browsers and password managers can fill it in.", m.index); if (/off/i.test(attr(m[0], "autocomplete") || "") && /password|e-?mail/i.test(n + t)) add("accessibility", "medium", "autocomplete-off", "Autocomplete is switched off on a field people fill in everywhere.", "Let their browser help.", m.index); }
     for (const m of tags("iframe")) if (!attr(m[0], "title")) add("accessibility", "medium", "iframe-title", "An embedded page without a title.", "Add a title that says what it is.", m.index);
     for (const m of tags("(?:video|audio)")) { if (/\sautoplay\b/i.test(m[0]) && !/\smuted\b/i.test(m[0])) add("accessibility", "high", "autoplay", "Something plays sound by itself.", "Let people press play.", m.index); }
     for (const m of markup.matchAll(/<table\b[\s\S]{0,4000}?<\/table>/gi)) if (!/<th\b/i.test(m[0]) && !/role\s*=\s*["']?(presentation|none)/i.test(m[0])) add("accessibility", "medium", "table-headers", "A table without header cells.", "Use th with a scope.", m.index);
     if (full) {
-      const headTags = (src.match(/<head\b[^>]{0,1500}>([\s\S]*?)<\/head>/i) || ["", ""])[1], title = (headTags.match(/<title[^>]*>([^<]*)/i) || ["", ""])[1].trim();
+      const headTags = (src.match(/<head\b[^<>]{0,1500}>([\s\S]*?)<\/head>/i) || ["", ""])[1], title = (headTags.match(/<title[^<>]*>([^<]*)/i) || ["", ""])[1].trim();
       if (!/name\s*=\s*["']?description/i.test(headTags)) add("performance", "low", "description", "No description for search engines.", "One sentence on what people find here.");
-      if (!/<meta[^>]{0,200}charset/i.test(headTags)) add("accessibility", "medium", "charset", "No character set.", '<meta charset="utf-8"> as the first thing in head.');
+      if (!/<meta[^<>]{0,200}charset/i.test(headTags)) add("accessibility", "medium", "charset", "No character set.", '<meta charset="utf-8"> as the first thing in head.');
       if (/^(vite( \+ \w+)?( app)?|react app|document|untitled( document)?|create next app|home|index|website|my (app|site|website))$/i.test(title)) add("originality", "high", "default-title", `The page is called "${title}".`, "Give it its own name.", src.indexOf(title));
       if (/prefers-color-scheme\s*:\s*dark/i.test(css) && !/color-scheme\s*:/i.test(css.replace(/prefers-color-scheme\s*:/gi, "")) && !/name\s*=\s*["']?color-scheme/i.test(headTags)) add("accessibility", "low", "color-scheme", "There's a dark version, but form controls and scrollbars stay light.", "Set color-scheme: light dark on :root.");
       const count = (markup.match(/<[a-z]/gi) || []).length; if (count > 1800) add("performance", "medium", "big-page", `${count} elements on one page.`, "Show less at once, or load the rest later.");
       const faces = new Set([...css.matchAll(/@font-face\s*\{[^}]{0,800}?font-family\s*:\s*["']?([^"';}]+)/gi)].map((m) => m[1].trim())); if (faces.size > 3) add("performance", "medium", "many-fonts", `${faces.size} font families.`, "Two will do, three if one is for code.");
       const y = text.match(/(?:©|&copy;|copyright)\s{0,3}(20[0-2]\d)\b(?!\s{0,2}[-\u2013])/i); if (y && +y[1] < new Date().getFullYear() - 1) add("originality", "low", "old-year", `The footer says ${y[1]}.`, "Somebody will conclude the lights are off. Update it, or leave the year out.", markup.indexOf(y[1]));
-      const same = [...markup.matchAll(/<(div|article|li)\b[^>]{0,300}class\s*=\s*["']([^"']{1,200})["'][^>]{0,300}>\s{0,200}<(?:div|span|i|svg)\b[\s\S]{0,700}?<h3\b[\s\S]{0,200}?<\/h3>\s{0,200}<p\b/gi)].map((m) => m[2]), trio = same.find((c) => same.filter((x) => x === c).length === 3); if (trio) add("originality", "medium", "three-boxes", "Three boxes with an icon, a heading and a line each.", "Make one of them bigger, or show the thing itself.", markup.indexOf(trio));
+      const same = [...markup.matchAll(/<(div|article|li)\b[^<>]{0,300}class\s*=\s*["']([^"']{1,200})["'][^<>]{0,300}>\s{0,200}<(?:div|span|i|svg)\b[\s\S]{0,700}?<h3\b[\s\S]{0,200}?<\/h3>\s{0,200}<p\b/gi)].map((m) => m[2]), trio = same.find((c) => same.filter((x) => x === c).length === 3); if (trio) add("originality", "medium", "three-boxes", "Three boxes with an icon, a heading and a line each.", "Make one of them bigger, or show the thing itself.", markup.indexOf(trio));
     }
     const centered = (css.match(/text-align\s*:\s*center/gi) || []).length + (markup.match(/\btext-center\b/g) || []).length; if (centered >= 6) add("originality", "medium", "centered", `${centered} things are centered.`, "Pick a side. Center one thing, if you must.");
     const made = low.match(/\b(john doe|jane doe|sarah johnson|michael chen|emily rodriguez|sarah chen|acme (?:corp|inc))\b/); if (made) add("originality", "high", "made-up-people", `"${made[0]}" has a testimonial on half the internet.`, "Use a real person who really said it, or leave it out.", markup.toLowerCase().indexOf(made[0]));
