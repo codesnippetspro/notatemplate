@@ -1,0 +1,11 @@
+// Small things several pages need: fetching a design, loading its fonts, drawing it in a frame.
+import { specimen, place, copyFor, COPY } from "./specimen.js";
+export const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], say = (el, t) => { if (el) el.textContent = t; };
+export const near = (el, f, m = "300px") => new IntersectionObserver((es, o) => { if (es.some((e) => e.isIntersecting)) { o.disconnect(); f(); } }, { rootMargin: m }).observe(el);
+const loaded = new Map();
+export const fonts = (set) => Promise.race([Promise.all(Object.values(set).flatMap((f) => f.files.map((x) => { if (!loaded.has(x.file)) loaded.set(x.file, new FontFace(f.family, `url(/fonts/${x.file})`, { weight: x.weight, ...(x.stretch ? { stretch: x.stretch } : {}) }).load().then((face) => document.fonts.add(face)).catch(() => loaded.delete(x.file))); return loaded.get(x.file); }))), new Promise((r) => setTimeout(r, 3000))]);
+export async function theme(params) { const r = await fetch("/api/theme?" + new URLSearchParams(Object.entries(params).filter(([, v]) => v))), t = await r.json(); if (!r.ok) throw Object.assign(new Error(t.error), { known: true }); await fonts(t.fonts); return t; }
+export const PROJECTS = Object.keys(COPY);
+export async function draw(frame, params, brief) { const t = await theme(params); place(frame, specimen(t, copyFor(brief || params.brief || PROJECTS[0]), false)); return t; }
+export const copyText = async (text, btn) => { const l = btn.querySelector("span") || btn, old = l.dataset.old ||= l.textContent; try { await navigator.clipboard.writeText(text); say(l, "Copied"); } catch { say(l, "Your browser said no"); } setTimeout(() => say(l, old), 1800); };
+export const tabs = (root, onPick) => { const t = $$(":scope > [role=tablist] [role=tab]", root), pick = (x) => { t.forEach((y) => { const on = x === y; y.setAttribute("aria-selected", on); y.tabIndex = on ? 0 : -1; const p = document.getElementById(y.getAttribute("aria-controls")); if (p) p.hidden = !on; }); onPick?.(x); }; t.forEach((x, i) => { x.addEventListener("click", () => pick(x)); x.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); const n = t[(i + d + t.length) % t.length]; pick(n); n.focus(); } }); }); return pick; };

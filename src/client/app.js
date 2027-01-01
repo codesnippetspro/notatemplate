@@ -1,3 +1,4 @@
+import "./prefs.js";
 import { createPad } from "./pad.js";
 import { specimen, usual, place, copyFor, esc } from "./specimen.js";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -36,10 +37,10 @@ if (padEl) {
   async function label() {
     back.disabled = !n; padEl.dataset.n = n; $("#take").hidden = !n;
     nat(n ? "sketch" : "hello");
-    if (!n) { say($("#caption"), "The usual"); say($("#detail"), "It’s what everyone gets if they don’t ask for anything else. Pull the corner and I’ll draw you a better one."); $("#verso").textContent = "There's nothing on the back of this one. Nobody decided anything, which is rather the trouble with it."; return; }
+    if (!n) { say($("#caption"), "The usual"); say($("#detail"), "This is what you get if you don’t ask for anything. Pull the corner, and I’ll have a go at a better one."); $("#verso").textContent = "The back is empty. Nobody decided anything, which is rather the trouble with the front."; return; }
     const t = await get(n), f = t.fonts.display.family === t.fonts.body.family ? t.fonts.body.family : `${t.fonts.display.family} and ${t.fonts.body.family}`;
     say($("#caption"), `Sheet ${n}: ${t.temperament}`); say($("#detail"), `${t.layout}, with ${t.signature.toLowerCase()}${t.groundId === "light" ? "" : t.groundId === "dark" ? ", dark first" : ", in full color"}. Set in ${f}.`);
-    say($("#line"), `Read ${link()} and build my site from it.`); say($("#verso"), t.markdown.replace(/^---\n[\s\S]*?\n---\n+/, ""));
+    say($("#line"), `Read ${link()} and build my site from it.`); $("#to-studio").href = "/studio?" + new URLSearchParams(Object.entries(params(n)).filter(([, v]) => v)); say($("#verso"), t.markdown.replace(/^---\n[\s\S]*?\n---\n+/, ""));
   }
   const trouble = (e) => { nat("lost"); say($("#pad-status"), e?.known ? e.message : "We couldn't load the next sheet. Check your connection and try again."); };
   const pad = createPad(padEl, { still, async onTear() { n++; await draw(pad.flat, n); await label(); say($("#pad-status"), ""); draw(pad.under, n + 1).catch(() => {}); } });
@@ -52,7 +53,7 @@ if (padEl) {
   back.addEventListener("click", () => !pad.busy && n && open(n - 1).then(() => n || back.blur()));
   over.addEventListener("click", () => flip(!turned));
   $("#night").addEventListener("click", async (e) => { dark = !dark; e.currentTarget.setAttribute("aria-pressed", dark); await draw(pad.flat, n); draw(pad.under, n + 1).catch(() => {}); });
-  const submit = () => { const b = brief.value.trim(), hex = color.value.trim(); if (!b) { say($("#pad-status"), "Tell us what you're making first. A few words will do."); return brief.focus(); } if (pad.busy) return; say($("#pad-status"), ""); job = { brief: b, temperament: temp.value, brand_color: hex && !hex.startsWith("#") ? "#" + hex : hex }; start(true); if (innerWidth < 960) padEl.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); };
+  const submit = () => { const b = brief.value.trim(), hex = color.value.trim(); if (!b) { say($("#pad-status"), "We need something to go on. A few words will do."); return brief.focus(); } if (pad.busy) return; say($("#pad-status"), ""); job = { brief: b, temperament: temp.value, brand_color: hex && !hex.startsWith("#") ? "#" + hex : hex }; start(true); if (innerWidth < 960) padEl.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" }); };
   form.addEventListener("submit", (e) => { e.preventDefault(); submit(); });
   $$("[data-brief]").forEach((b) => b.addEventListener("click", () => { brief.value = b.dataset.brief; submit(); }));
   $("#take .btn").addEventListener("click", () => nat("done"));
@@ -71,7 +72,7 @@ if (padEl) {
     try {
       const r = await fetch("/api/sheets?" + new URLSearchParams({ page: String(page), brief: mine, temperament: style.value })), j = await r.json(); if (id !== wallRun) return; if (!r.ok) throw new Error(j.error);
       const cards = j.sheets.map(card); if (fresh) floor.replaceChildren(...cards); else floor.append(...cards); cards.forEach(hang); wallPage = page;
-      say($("#wall-status"), fresh ? "Nine new sheets." : `${floor.children.length} sheets so far. Plenty left.`);
+      say($("#wall-status"), fresh ? "Nine fresh ones." : `${floor.children.length} sheets so far. The pad looks about the same.`);
     } catch { if (id === wallRun) say($("#wall-status"), "We couldn't load more sheets. Check your connection and try again."); }
     if (id === wallRun) moreBtn.disabled = false;
   }
@@ -83,12 +84,12 @@ if (padEl) {
 const ruler = $("#ruler"); if (ruler) { const ink = () => { const w = Math.round(ruler.parentElement.clientWidth); ruler.innerHTML = Array.from({ length: Math.floor(w / 100) }, (_, i) => `<b style="left:${(i + 1) * 100}px">${(i + 1) * 100}</b>`).join(""); say($("#width"), `${w} px`); }; ink(); addEventListener("resize", ink); }
 
 $("#audit-form")?.addEventListener("submit", async (e) => {
-  e.preventDefault(); const out = $("#audit-out"); out.innerHTML = "<p>Reading it...</p>";
+  e.preventDefault(); const out = $("#audit-out"); out.innerHTML = "<p>Reading it, pencil in hand...</p>";
   try {
     const r = await fetch("/api/audit_page", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ source: $("#source").value }) }), j = await r.json();
     if (!r.ok) return say(out, j.error);
     const { scores, findings } = j.data;
-    out.innerHTML = `<div class="scores">${Object.entries(scores).map(([k, v]) => `<div><b>${v}</b><span>${k}</span><i style="--v:${v}%"></i></div>`).join("")}</div>${findings.length ? `<ul tabindex="0" aria-label="What we found">${findings.map((f) => `<li class="${f.severity}"><strong>${esc(f.message)}</strong> ${esc(f.fix)}${f.line ? ` <code>line ${f.line}</code>` : ""}</li>`).join("")}</ul>` : "<p>Nothing obvious. We looked quite hard, too.</p>"}`;
+    out.innerHTML = `<div class="scores">${Object.entries(scores).map(([k, v]) => `<div><b>${v}</b><span>${k}</span><i style="--v:${v}%"></i></div>`).join("")}</div>${findings.length ? `<ul tabindex="0" aria-label="What we found">${findings.map((f) => `<li class="${f.severity}"><strong>${esc(f.message)}</strong> ${esc(f.fix)}${f.line ? ` <code>line ${f.line}</code>` : ""}</li>`).join("")}</ul>` : "<p>Nothing. We looked quite hard, too, and are trying to be pleased for you.</p>"}`;
   } catch { say(out, "We couldn't check that. Your code is still here, so try again in a moment."); }
 });
 

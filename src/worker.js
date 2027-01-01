@@ -4,6 +4,10 @@ import { handleMcp } from "./mcp.js";
 import { TOOLS, callTool, wall } from "./tools.js";
 import { TEMPERAMENTS } from "./engine/data.js";
 import { direction } from "./engine/generate.js";
+import { fetchPage } from "./fetch.js";
+import { buildPage, buildSlides } from "./engine/page.js";
+import { FORMATS } from "./engine/export.js";
+import { ASSETS, kitSvg, kitFont } from "./engine/kit.js";
 import { renderPage, pageMarkdown, PAGES, SKILL, TOPICS } from "./site/pages.js";
 import FONTS from "./site/fonts.json" with { type: "json" };
 
@@ -13,6 +17,8 @@ const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(bod
 const text = (body, type = "text/plain", status = 200, extra = {}) => new Response(body, { status, headers: { "content-type": `${type}; charset=utf-8`, ...CORS, ...extra } });
 const DAY = { "cache-control": "public, max-age=3600" };
 
+const LOOK = ["brief", "seed", "style", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing"];
+const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 async function readBody(request) {
   if (Number(request.headers.get("content-length")) > MAX_BODY) return null;
   if (!request.body) return "";
@@ -72,15 +78,28 @@ export default {
 };
 async function route(request, env) {
     const url = new URL(request.url), base = url.origin, path = url.pathname.replace(/(.)\/+$/, "$1"), get = request.method === "GET" || request.method === "HEAD";
-    if (path === "/mcp") return handleMcp(request, readBody);
+    const ctx = { base, fetchPage: async (u) => { if (env.FETCH_LIMIT) { const { success } = await env.FETCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return { error: "That's a lot of pages at once. Please try again in a minute." }; } return fetchPage(u, url.hostname); } };
+    if (path === "/mcp") return handleMcp(request, readBody, ctx);
+    const made = /^\/(page|slides)\.html$|^\/tokens\/([a-z-]+)$|^\/kit\/([a-z-]+)\.svg$/.exec(path);
+    if (made) {
+      if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
+      const q = Object.fromEntries(url.searchParams), args = Object.fromEntries(LOOK.filter((k) => q[k]).map((k) => [k, q[k]])), name = (q.name || "").slice(0, 40), no = (e) => text(e + "\n", "text/plain", 400), file = (n, type) => ({ "content-disposition": `${q.download ? "attachment" : "inline"}; filename="${n}"`, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", ...DAY, ...(type ? { "content-security-policy": type } : {}) });
+      args.brief ||= name || "Something new"; const r = callTool("get_direction", args, ctx); if (r.error) return no(r.error);
+      if (made[1]) { const list = (k) => (url.searchParams.getAll(k).slice(0, 12).map((x) => x.split("|").map((y) => y.trim().slice(0, 300)))), b = (made[1] === "page" ? buildPage : buildSlides)({ ...args, content: { name, headline: (q.headline || "").slice(0, 200), text: (q.text || "").slice(0, 600), button: (q.button || "").slice(0, 60), items: list("item"), questions: list("question") } }, base); return text(b.html, "text/html", 200, file(made[1] === "page" ? "index.html" : "slides.html", `sandbox allow-scripts allow-popups allow-forms; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src data:; script-src ${made[1] === "slides" ? "'unsafe-inline'" : "'none'"}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`)); }
+      const d = direction(args);
+      if (made[2]) { const f = Object.hasOwn(FORMATS, made[2]) && FORMATS[made[2]]; return f ? text(f.make(d), f.lang === "json" ? "application/json" : "text/plain", 200, file(f.file)) : no(`No such format. Try: ${Object.keys(FORMATS).join(", ")}.`); }
+      if (!Object.hasOwn(ASSETS, made[3])) return no(`No such file. Try: ${Object.keys(ASSETS).join(", ")}.`);
+      let font = ""; const ff = kitFont(d); if (ff && env.ASSETS) { const a = await env.ASSETS.fetch(new Request(`${base}/fonts/${ff}`)); if (a.ok) font = b64(new Uint8Array(await a.arrayBuffer())); }
+      return text(kitSvg(made[3], d, { name: name || "Untitled", line: (q.line || "").slice(0, 120) }, font), "image/svg+xml", 200, file(`${made[3]}.svg`, "default-src 'none'; style-src 'unsafe-inline'; font-src data:"));
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, accept", "access-control-max-age": "86400" } });
     if (path === "/api/contact") return request.method === "POST" ? contact(request, env) : json({ error: "Use POST." }, 405, { allow: "POST" });
 
     if (path === "/direction.md" || path === "/api/theme") {
       if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
       const q = Object.fromEntries(url.searchParams), args = {};
-      for (const k of ["brief", "seed", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing"]) if (q[k]) args[k] = q[k];
-      const r = callTool("get_direction", args);
+      if (q.style && !q.brief) q.brief = "Something new"; for (const k of LOOK) if (q[k]) args[k] = q[k];
+      const r = callTool("get_direction", args, ctx);
       if (r.error) return path === "/direction.md" ? text(r.error + "\n", "text/plain", 400) : json({ error: r.error }, 400);
       if (path === "/direction.md") return text(r.text, "text/markdown", 200, DAY);
       const d = direction(args), fam = [d.pairing.d, d.pairing.b, d.pairing.m];
@@ -99,7 +118,7 @@ async function route(request, env) {
       const raw = await readBody(request);
       if (raw === null) return json({ error: "Body is too large." }, 413);
       let args; try { args = JSON.parse(raw || "{}"); } catch { return json({ error: "Body is not valid JSON." }, 400); }
-      const r = Array.isArray(args) || !args || typeof args !== "object" ? { error: "Send a JSON object." } : callTool(name, args);
+      const r = Array.isArray(args) || !args || typeof args !== "object" ? { error: "Send a JSON object." } : await callTool(name, args, ctx);
       return r.error ? json({ error: r.error }, 400) : json(r);
     }
     if (!get) return text("Method not allowed\n", "text/plain", 405, { allow: "GET, HEAD" });

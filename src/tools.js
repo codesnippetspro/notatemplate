@@ -3,6 +3,15 @@ import { direction, directionMarkdown } from "./engine/generate.js";
 import { makePalette, paletteCss, checkContrast, hexToOklch } from "./engine/color.js";
 import { audit, MAX_AUDIT_CHARS } from "./engine/audit.js";
 import * as D from "./engine/data.js";
+import { STYLES, STYLE } from "./engine/styles.js";
+import { buildPage, buildSlides } from "./engine/page.js";
+import { FORMATS } from "./engine/export.js";
+import { ASSETS } from "./engine/kit.js";
+import { MOVES, MOVE_GROUPS, MOTION_RULES } from "./engine/motion.js";
+import { FLOWS, flowText } from "./engine/flows.js";
+import { RULES, ruleText } from "./engine/rules.js";
+import { fixPage } from "./engine/fix.js";
+import { readDesign, readMarkdown } from "./engine/read.js";
 
 const str = (description, extra = {}) => ({ type: "string", description, ...extra });
 const temperament = str("Force a temperament. Leave out to let the brief decide.", { enum: Object.keys(D.TEMPERAMENTS) });
@@ -14,13 +23,19 @@ const pins = {
   background: str("Light, dark first, or full brand color.", { enum: D.GROUNDS.map((x) => x.id) }),
   type_pairing: str("Keep this type pairing.", { enum: D.PAIRINGS.map((x) => x.id) }),
 };
+const style = str("Use one of the 96 named styles from browse_styles. Overrides seed and temperament.", { enum: STYLES.map((s) => s.slug) });
+const look = { brief: str("What it is and who it is for.", { maxLength: 2000 }), seed: str("The seed of the design you chose.", { maxLength: 100 }), style, temperament, kind, brand_color: brand, ...pins };
+/** The same choice as a web address, so it can be opened, shared or fetched. */
+export const lookQuery = (a) => new URLSearchParams(Object.entries(a).filter(([k, v]) => k in look && v !== undefined && v !== "").map(([k, v]) => [k, String(v)])).toString();
+const link = (ctx, path, a, more = {}) => `${ctx.base}${path}?${lookQuery(a)}${Object.entries(more).filter(([, v]) => v).map(([k, v]) => `&${k}=${encodeURIComponent(v)}`).join("")}`;
+const content = { type: "object", description: "Your own words: name, headline, text and button as text, items as a list of [title, line] pairs, questions as a list of [question, answer] pairs. Anything you leave out is filled with an obvious placeholder." };
 const summary = (d) => ({ seed: d.seed, temperament: d.temperament, kind: d.kind, layout: d.layout.name, signature: d.signature.name, ground: d.ground.name, shape: d.shape.name, surface: d.surface.name, fonts: `${d.pairing.d} / ${d.pairing.b}`, brand: d.palette.light.brand, background: d.palette.light.bg, gist: D.TEMPERAMENTS[d.temperament].gist });
 
 export const TOOLS = [
   {
     name: "get_direction", title: "Get a design direction",
-    description: "Start here before designing or building any interface. Turns a brief into one complete design direction: layout, type pairing, contrast-checked light and dark colors, section plan, a signature device, CSS tokens and a finishing checklist. The same input always returns the same result, and there is a new one for every seed. To change one thing, repeat the call with the same seed and pin layout, signature, background or type_pairing. Save the result as DESIGN.md in the project.",
-    inputSchema: { type: "object", properties: { brief: str("What it is, who it is for, and any mood or constraint, in a sentence or two.", { maxLength: 2000 }), seed: str("Any text or number. Change it for a different direction.", { maxLength: 100 }), temperament, kind, brand_color: brand, avoid_fonts: { type: "array", items: { type: "string", maxLength: 60 }, maxItems: 20, description: "Font names not to use." }, ...pins }, required: ["brief"] },
+    description: "Start here before designing or building any interface. Turns a brief into one complete design direction: layout, type pairing, contrast-checked light and dark colors, section plan, a signature device, CSS tokens and a finishing checklist. The same input always returns the same result, and there is a new one for every seed. Pass style to use a named one from browse_styles. To change one thing, repeat the call with the same seed and pin layout, signature, background or type_pairing. Save the result as DESIGN.md in the project.",
+    inputSchema: { type: "object", properties: { brief: str("What it is, who it is for, and any mood or constraint, in a sentence or two.", { maxLength: 2000 }), seed: str("Any text or number. Change it for a different direction.", { maxLength: 100 }), temperament, kind, brand_color: brand, style, avoid_fonts: { type: "array", items: { type: "string", maxLength: 60 }, maxItems: 20, description: "Font names not to use." }, ...pins }, required: ["brief"] },
     run: (a) => { const d = direction(a); return d.error ? d : { text: directionMarkdown(d), data: { ...summary(d), tokens: { light: d.palette.light, dark: d.palette.dark }, contrast: d.palette.contrast } }; },
   },
   {
@@ -45,10 +60,73 @@ export const TOOLS = [
     },
   },
   {
+    name: "browse_styles", title: "Browse named styles",
+    description: "96 ready-made designs with a name, in 16 groups, each with its layout, fonts, colors and background. Use it when somebody wants to pick a look instead of getting a fresh one. Pass the slug as style to any other tool.",
+    inputSchema: { type: "object", properties: { temperament, background: pins.background, search: str("A word in the name, layout, font or signature.", { maxLength: 60 }) } },
+    run: ({ temperament: t, background, search }) => {
+      const q = (search || "").toLowerCase(), list = allStyles().filter((s) => (!t || s.temperament === t) && (!background || s.background === background) && (!q || JSON.stringify(s).toLowerCase().includes(q)));
+      return { text: list.map((s) => `- **${s.name}** (\`${s.slug}\`): ${s.temperament}, ${s.layout.toLowerCase()}, ${s.fonts}, ${s.brand} on ${s.background}, ${s.signature.toLowerCase()}.`).join("\n") || "Nothing matches. Leave out a filter, or use get_direction for a fresh design.", data: { styles: list } };
+    },
+  },
+  {
+    name: "build_page", title: "Build a working page",
+    description: "Returns a complete, responsive HTML file in the chosen design: light and dark, accessible, no dependencies, with original artwork. Use it as the starting point, then replace every placeholder with real words. Give it content to fill in your own. kind decides the structure: landing, app, portfolio, shop, docs or blog.",
+    inputSchema: { type: "object", properties: { ...look, content }, required: ["brief"] },
+    run: (a, ctx) => { const r = buildPage(a, ctx.base); return r.error ? r : { text: `${audit(r.html).scores.accessibility} out of 100 for accessibility in our own check. Preview: ${link(ctx, "/page.html", a, { name: a.content?.name })}\n\nReplace everything that says "Write this part yourself.", copy the fonts next to the page, and take screenshots before you call it finished. Need photographs? Search openly licensed ones at https://openverse.org/search/image?q=${encodeURIComponent(r.copy.name)}&license_type=commercial and credit them.\n\n\`\`\`html\n${r.html}\`\`\``, data: { ...summary(r.d), html: r.html, preview: link(ctx, "/page.html", a, { name: a.content?.name }) } }; },
+  },
+  {
+    name: "build_slides", title: "Build a slide deck",
+    description: "Returns a presentation as one HTML file in the chosen design. Arrow keys move through it, and printing gives a PDF with one slide per page. Give it content with items for the slides.",
+    inputSchema: { type: "object", properties: { ...look, content }, required: ["brief"] },
+    run: (a, ctx) => { const r = buildSlides(a, ctx.base); return r.error ? r : { text: `${r.slides} slides. Preview: ${link(ctx, "/slides.html", a, { name: a.content?.name })}\n\n\`\`\`html\n${r.html}\`\`\``, data: { ...summary(r.d), slides: r.slides, html: r.html } }; },
+  },
+  {
+    name: "export_tokens", title: "Export for your stack",
+    description: "The chosen design as code for the project you're in: CSS variables, Tailwind CSS 4, shadcn/ui, Sass, design tokens as JSON (Figma, Style Dictionary), SwiftUI, Jetpack Compose, React Native or Flutter.",
+    inputSchema: { type: "object", properties: { format: str("Which one.", { enum: Object.keys(FORMATS) }), ...look }, required: ["format"] },
+    run: (a, ctx) => { const d = direction(a); if (d.error) return d; const f = FORMATS[a.format], code = f.make(d); return { text: `Save as ${f.file}.\n\n\`\`\`${f.lang}\n${code}\n\`\`\`\n\nDirect address: ${link(ctx, `/tokens/${a.format}`, a)}`, data: { format: a.format, file: f.file, code } }; },
+  },
+  {
+    name: "make_brand_kit", title: "Make a brand kit",
+    description: "A small matching brand for a name: logo for light and dark, app icon, share image, square post, banner and business card as SVG files with the font inside, plus the design file. Returns addresses you can download. Check yourself that the name and logo are free to use.",
+    inputSchema: { type: "object", properties: { name: str("The name on the logo.", { maxLength: 40 }), line: str("One sentence for the share images.", { maxLength: 120 }), ...look }, required: ["name"] },
+    run: (a, ctx) => { const d = direction(a); if (d.error) return d; const files = Object.entries(ASSETS).map(([id, [name, w, h]]) => ({ id, name, width: w, height: h, url: link(ctx, `/kit/${id}.svg`, a, { name: a.name, line: a.line }) })); return { text: `# Brand kit for ${a.name}\n${files.map((f) => `- ${f.name}, ${f.width} by ${f.height}: ${f.url}`).join("\n")}\n- Design file: ${link(ctx, "/direction.md", { brief: a.name, ...a })}\n\nFonts: ${d.pairing.d} and ${d.pairing.b}. Main color ${d.palette.light.brand}.`, data: { ...summary(d), files } }; },
+  },
+  {
+    name: "get_motion", title: "Get animations",
+    description: `${MOVES.length} small animations as plain CSS, with when to use each one: buttons, links, entrances, panels, controls, waiting, delight and navigation. All of them keep still for people who asked for less motion. Call without an id for the list.`,
+    inputSchema: { type: "object", properties: { id: str("Which one.", { enum: MOVES.map((m) => m.id) }), group: str("Only this group.", { enum: MOVE_GROUPS }) } },
+    run: ({ id, group }) => { if (id) { const m = MOVES.find((x) => x.id === id); return { text: `# ${m.name}\n${m.use}\n\n\`\`\`html\n${m.html}\n\`\`\`\n\n\`\`\`css\n${m.full}\n\`\`\``, data: m }; } const list = MOVES.filter((m) => !group || m.group === group); return { text: `${list.map((m) => `- \`${m.id}\` ${m.name}, ${m.group}: ${m.use}`).join("\n")}\n\nRules:\n${MOTION_RULES.map((r) => `- ${r}`).join("\n")}`, data: { motions: list.map(({ id, name, group, use }) => ({ id, name, group, use })), rules: MOTION_RULES } }; },
+  },
+  {
+    name: "get_flow", title: "Get a user journey",
+    description: "The screens of a common journey in order, what goes on each, and what to avoid: signing up, checkout, booking, settings, cancelling and more.",
+    inputSchema: { type: "object", properties: { flow: str("Which one.", { enum: FLOWS.map((f) => f.id) }) }, required: ["flow"] },
+    run: ({ flow }) => { const f = FLOWS.find((x) => x.id === flow); return { text: flowText(f), data: f }; },
+  },
+  {
+    name: "get_rules", title: "Get interface rules",
+    description: "Short checklists for how an interface should behave: keyboard, forms, text, color, touch, images, speed, tables, feedback, words and layout. Use them while building or to review what exists.",
+    inputSchema: { type: "object", properties: { topic: str("Which subject. Leave out for all of them.", { enum: Object.keys(RULES) }) } },
+    run: ({ topic }) => ({ text: (topic ? [topic] : Object.keys(RULES)).map(ruleText).join("\n\n"), data: topic ? { [topic]: RULES[topic] } : RULES }),
+  },
+  {
+    name: "fix_page", title: "Fix a page",
+    description: "Repairs what can be fixed without guessing in HTML or CSS: missing language and viewport, blocked zooming, unreadable colors, missing focus styles, motion settings, tiny text, blocking scripts, gradient text. Returns the repaired source, what changed and what still needs a person. Add a style, or a brief and seed, to also swap purple gradients and default fonts for a real design.",
+    inputSchema: { type: "object", properties: { source: str("The HTML or CSS.", { maxLength: MAX_AUDIT_CHARS }), ...look }, required: ["source"] },
+    run: ({ source, ...a }) => { const d = a.style || a.brief || a.brand_color ? direction(a) : null; if (d?.error) return d; const r = fixPage(source, d); return r.error ? r : { text: `Changed:\n${r.changes.map((c) => `- ${c}.`).join("\n") || "- Nothing. It didn't need us."}\n\nAccessibility went from ${r.before.accessibility} to ${r.after.accessibility}, originality from ${r.before.originality} to ${r.after.originality}, performance from ${r.before.performance} to ${r.after.performance}.\n\nStill for you:\n${r.left.map((f) => `- ${f.line ? `Line ${f.line}: ` : ""}${f.message} ${f.fix}`).join("\n") || "- Nothing we can see from here. Do look at it."}\n\n\`\`\`html\n${r.source}\n\`\`\``, data: r }; },
+  },
+  {
+    name: "read_site", title: "Read an existing design",
+    description: "Opens a public web page and writes down the design it already has as a DESIGN.md: colors, fonts, sizes and corners. Use it before adding to an existing site, so new pages match. Only use it for sites you're allowed to work on. You can also send the HTML yourself.",
+    inputSchema: { type: "object", properties: { url: str("A public web address.", { maxLength: 500 }), source: str("Or the HTML and CSS, for anything that isn't online.", { maxLength: MAX_AUDIT_CHARS }) } },
+    run: async ({ url, source }, ctx) => { if (!url && !source) return { error: 'Send a "url" or a "source".' }; let p = { html: source, css: "", url: "" }; if (!source) { p = await ctx.fetchPage(url); if (p.error) return p; } const r = readDesign(p.html, p.css); return { text: readMarkdown(r, p.url), data: { ...r, url: p.url } }; },
+  },
+  {
     name: "audit_page", title: "Audit HTML or CSS",
-    description: "Checks HTML or CSS source for generated-design cliches, accessibility faults and performance problems, with line numbers and fixes. Call it after building a page and again after fixing. It reads source only, so also take screenshots.",
-    inputSchema: { type: "object", properties: { source: str("The HTML (with its style tags) or CSS.", { maxLength: MAX_AUDIT_CHARS }) }, required: ["source"] },
-    run: ({ source }) => { const r = audit(source); return r.error ? r : { text: `Originality ${r.scores.originality}, accessibility ${r.scores.accessibility}, performance ${r.scores.performance}.\n\n${r.findings.map((f) => `- [${f.severity}] ${f.line ? `Line ${f.line}: ` : ""}${f.message} ${f.fix}`).join("\n") || "No known problems found."}\n\n${r.limits}\n${r.next}`, data: r }; },
+    description: "Checks HTML or CSS source for generated-design cliches, accessibility faults and performance problems, with line numbers and fixes. Send the source, or the address of a public page. Call it after building a page and again after fixing. It reads source only. To check the finished page in a browser, run import('https://notatemplate.dev/check.js') in its console.",
+    inputSchema: { type: "object", properties: { source: str("The HTML (with its style tags) or CSS.", { maxLength: MAX_AUDIT_CHARS }), url: str("Or the address of a public page.", { maxLength: 500 }) } },
+    run: ({ source, url }, ctx) => { if (!source && url) return ctx.fetchPage(url).then((p) => (p.error ? p : callTool("audit_page", { source: `${p.html}${p.css ? `\n<style>${p.css}</style>` : ""}`.slice(0, MAX_AUDIT_CHARS) }, ctx))); if (!source) return { error: 'Send a "source" or a "url".' }; const r = audit(source); return r.error ? r : { text: `Originality ${r.scores.originality}, accessibility ${r.scores.accessibility}, performance ${r.scores.performance}.\n\n${r.findings.map((f) => `- [${f.severity}] ${f.line ? `Line ${f.line}: ` : ""}${f.message} ${f.fix}`).join("\n") || "No known problems found."}\n\n${r.limits}\n${r.next}`, data: r }; },
   },
   {
     name: "make_palette", title: "Make a palette",
@@ -76,6 +154,7 @@ function validate(schema, a) {
   for (const [k, v] of Object.entries(a)) {
     const p = Object.hasOwn(schema.properties, k) ? schema.properties[k] : null;
     if (!p) return `Unknown argument "${k}". Allowed: ${Object.keys(schema.properties).join(", ")}.`;
+    if (p.type === "object" && (!v || typeof v !== "object" || Array.isArray(v) || JSON.stringify(v).length > 20000)) return `"${k}" must be an object of up to 20,000 characters.`;
     if (p.type === "string" && typeof v !== "string") return `"${k}" must be text.`;
     if ((p.type === "number" || p.type === "integer") && (!Number.isFinite(v) || (p.type === "integer" && !Number.isInteger(v)))) return `"${k}" must be ${p.type === "integer" ? "a whole number" : "a number"}.`;
     if (p.type === "array" && (!Array.isArray(v) || v.length > p.maxItems || v.some((x) => typeof x !== "string"))) return `"${k}" must be a list of up to ${p.maxItems} texts.`;
@@ -88,14 +167,20 @@ function validate(schema, a) {
   return null;
 }
 /** Returns null for an unknown tool, { error } for bad input, or { text, data }. */
-export function callTool(name, args) {
+const AWAY = { base: "https://notatemplate.dev", fetchPage: async () => ({ error: "Opening web pages isn't possible here. Send the source instead." }) };
+export function callTool(name, args, ctx = AWAY) {
   const t = TOOLS.find((x) => x.name === name);
   if (!t) return null;
   const a = { ...(args || {}) };
   if (typeof a.seed === "number") a.seed = String(a.seed); // models often send numbers
   const bad = validate(t.inputSchema, a);
-  return bad ? { error: bad } : t.run(a);
+  return bad ? { error: bad } : t.run(a, ctx);
 }
+
+let cached; const NAMES = { light: "light", dark: "dark", color: "color" };
+/** Every named style with what it looks like. Worked out once. */
+export const allStyles = () => (cached ??= STYLES.map((s) => { const d = direction({ style: s.slug }); return { slug: s.slug, name: s.name, temperament: s.temperament, layout: d.layout.name, layoutId: d.layout.id, signature: d.signature.name, fonts: d.pairing.d === d.pairing.b ? d.pairing.d : `${d.pairing.d} and ${d.pairing.b}`, background: NAMES[d.ground.id], brand: d.palette.light.brand, ground: d.ground.id === "color" ? d.palette.light.brand : d.palette[d.ground.id].bg }; }));
+export { STYLE };
 
 /** Sheets for the wall on the front page, nine to a page, no two layouts alike. page 0, 1, 2 and so on, without an end in sight. */
 export function wall({ page = 0, brief, temperament } = {}) {

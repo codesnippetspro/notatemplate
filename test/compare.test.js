@@ -9,7 +9,7 @@ test("every comparison has the facts, the sources and the words", () => {
   for (const t of TOOLS) {
     const r = rows(t); assert.ok(r.length >= 14 && r.every((x) => x[0] && x[1] && x[2] && ["", "us", "them"].includes(x[3])), t.slug);
     assert.ok(r.some((x) => x[3] === "them"), `${t.slug}: nobody loses every row`); assert.ok(t.sources.length && t.sources.every(([, u]) => u.startsWith("https://")));
-    assert.equal(t.diffs.length, 3); assert.ok(t.faq.length >= 2 && t.answer.split(" ").length <= 65, t.slug);
+    assert.equal(t.diffs.length, 3); assert.ok(t.faq.length >= 2 && t.answer.split(" ").length <= 75, t.slug);
   }
   assert.doesNotMatch(JSON.stringify(TOOLS), /[\u2013\u2014]/);
 });

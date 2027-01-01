@@ -5,22 +5,27 @@ const N = SITE.name, C = SITE.company;
 const args = (t) => Object.entries(t.inputSchema.properties).map(([k, v]) => `| \`${k}\`${(t.inputSchema.required || []).includes(k) ? " (required)" : ""} | ${v.description || ""}${v.enum ? ` One of: ${v.enum.join(", ")}.` : ""} |`).join("\n");
 
 import { COMPARE } from "./compare.js";
+import { TOOL_PAGES } from "./tool-pages.js";
+import { STYLES } from "../engine/styles.js";
+import { FORMATS } from "../engine/export.js";
+import { BIN } from "../config.js";
 export const CONTENT = [
-{ path: "/docs", title: "Docs", description: "Connect an agent by MCP, HTTP or a single sentence, and what every tool does.", md: `# Docs
+...TOOL_PAGES,
+{ path: "/docs", title: "Docs", widget: "docs", script: "extras", description: "Three ways to connect an agent, every tool with its settings, and what none of it can do.", md: `# Docs
 
-Everything here is free and needs no key. There are three ways in. Pick the first one that works and get on with your day.
+Everything here is free and nothing wants a key. There are a few ways in. Take the first one that works and get on with your day.
 
-## 1. Paste a sentence
+## Paste a sentence
 
-Works with any agent that can open a web page.
+Any agent that can open a web page will understand this. It doesn't need to know us.
 
 \`\`\`
 Read {{base}}/skill.md and follow it to design my site.
 \`\`\`
 
-## 2. Connect by MCP
+## Connect it properly
 
-The better option if you'll do this more than once. The address is \`{{base}}/mcp\`. It uses Streamable HTTP and has no login.
+If you build things for a living, connect once and never paste again. The address is \`{{base}}/mcp\` and there's no login, so that's one password you can't forget.
 
 ### Claude Code
 
@@ -28,15 +33,9 @@ The better option if you'll do this more than once. The address is \`{{base}}/mc
 claude mcp add --transport http not-a-template {{base}}/mcp
 \`\`\`
 
-### Claude on web and desktop
+### Claude in the browser or the app
 
-Open the connector settings, add a custom connector and paste the address above.
-
-### Codex
-
-\`\`\`
-codex mcp add not-a-template --url {{base}}/mcp
-\`\`\`
+Settings, then Connectors, then add a custom one. Paste the address. Leave everything else empty, which feels wrong but isn't.
 
 ### Cursor
 
@@ -46,48 +45,68 @@ Put this in \`.cursor/mcp.json\`:
 { "mcpServers": { "not-a-template": { "url": "{{base}}/mcp" } } }
 \`\`\`
 
-### VS Code
+### Codex
 
 \`\`\`
-code --add-mcp '{"name":"not-a-template","type":"http","url":"{{base}}/mcp"}'
+codex mcp add not-a-template --url {{base}}/mcp
 \`\`\`
 
-## 3. Plain HTTP
+### Anything else
 
-For scripts, and for agents that prefer things simple. A finished DESIGN.md from one GET request:
+Choose the Streamable HTTP kind, if it asks. It sounds like plumbing because it is.
+
+## Just ask for the file
+
+Some agents, and some people, prefer things plain. Every result has a web address:
 
 \`\`\`
 curl "{{base}}/direction.md?brief=A+bakery+in+Breda&seed=4" -o DESIGN.md
 \`\`\`
 
-The file follows Google's open [DESIGN.md format](https://github.com/google-labs-code/design.md): colors, type, corners and spacing as tokens at the top, then the rules in plain English. Other tools that read DESIGN.md can use it too.
+| Address | What comes back |
+| --- | --- |
+| \`/direction.md\` | The design, in writing |
+| \`/page.html\` | A working page in that design |
+| \`/slides.html\` | A deck |
+| \`/tokens/tailwind\` | Colors and type as code. Also: ${Object.keys(FORMATS).filter((f) => f !== "tailwind").join(", ")} |
+| \`/kit/logo.svg\` | A logo. Needs a \`name\` |
 
-Every tool below also answers to \`POST {{base}}/api/<tool name>\` with a JSON body. The full description is in [openapi.json](/openapi.json).
+Give all of them the same brief and seed and they match. The file follows Google's open [DESIGN.md format](https://github.com/google-labs-code/design.md), so tools we've never met can read it too.
+
+Every tool below also answers to \`POST {{base}}/api/<tool name>\` with JSON. The full description is in [openapi.json](/openapi.json), for those who read that sort of thing on purpose.
+
+## Work without us
+
+The whole thing also runs on your own computer, including on a train in a tunnel. You need Node 20 or newer.
 
 \`\`\`
-curl {{base}}/api/check_contrast \\
-  -H "content-type: application/json" \\
-  -d '{"foreground":"#999999","background":"#ffffff"}'
+npx ${BIN} new "a bakery that opens at five"
+npx ${BIN} page "a bakery that opens at five"
+npx ${BIN} check index.html
 \`\`\`
+
+Run it with \`help\` for the rest. \`check\` refuses to let a build pass when something serious is wrong, which makes it unpopular and useful.
 
 ## Seeds
 
-Every direction comes from a brief and a seed. The same pair gives the same answer, so you can share one or come back to it. A different seed gives a different design, and a seed is any number or word you like, so you won't get to the end of them.
+A design comes from a brief and a seed, and a seed is any number or word you like. The same pair always gives the same answer. So you can send one to a colleague, or come back to it after changing your mind and then changing it back.
 
-Want a choice? \`compare_directions\` returns up to twelve that differ in layout, type and character. It also returns \`next_seed\`. Send that back as \`from_seed\` for a fresh set, as often as you like.
+Would you rather choose? \`compare_directions\` returns up to twelve that don't look related. It also gives you \`next_seed\`. Send that back as \`from_seed\` and you get a fresh set, and so on until somebody makes a decision.
+
+Or point at one. There are [${STYLES.length} with a name](/styles), and \`style\` works everywhere a seed does.
 
 ## Keep one part, change the rest
 
-Pin any of these and leave the seed alone. Everything you didn't pin stays exactly as it was.
+Almost right is the most annoying kind of wrong. Hold on to the bit you like and leave the seed alone:
 
-| Pin | What it holds |
+| Pin | What stays put |
 | --- | --- |
 | \`layout\` | One of ${D.LAYOUTS.length} layouts: ${D.LAYOUTS.map((l) => l.id).join(", ")} |
 | \`background\` | light, dark or color |
-| \`signature\` | The one device that makes the page recognizable, out of ${D.SIGNATURES.length} |
+| \`signature\` | The one odd detail people will remember, out of ${D.SIGNATURES.length} |
 | \`type_pairing\` | One of ${D.PAIRINGS.length} font pairings |
 
-To go the other way, pin what you like and change the seed.
+It works the other way around as well. Pin what you love and change the seed.
 
 ## The tools
 
@@ -95,45 +114,48 @@ ${TOOLS.map((t) => `### ${t.name}\n\n${t.description}\n\n| Argument | What it do
 
 ## What it can't do
 
-- It doesn't see your finished page. The audit reads source code, so your agent still has to take screenshots and look at them.
-- It doesn't write your copy or draw your pictures.
-- It can't make a weak idea good. It can make it well set, which has kept entire industries going.
+- Write your words. Pages arrive with gaps that say so, in so many words.
+- Take photographs. It draws shapes, rather nicely, and knows where to look for openly licensed pictures.
+- Tell you whether the page is any good. It can count, measure and compare. Liking things is still your department.
+- Save a weak idea. It can set one in beautiful type, which has kept entire industries going.
 
 ## For agents reading this
 
-Every page has a markdown version: add \`.md\` to the address, or send \`Accept: text/markdown\`. The index is at [llms.txt](/llms.txt).
+Hello. Every page has a plain version: add \`.md\` to the address, or send \`Accept: text/markdown\`. The index is at [llms.txt](/llms.txt). Mind the robot.
 ` },
-{ path: "/about", title: "About", description: `Why ${N} exists, what it's built on, and who to blame.`, md: `# About ${N}
+{ path: "/about", title: "About", widget: "about", script: "extras", description: `Why ${N} exists, what it's made of, and who to blame.`, md: `# About ${N}
 
 By [${C.name}](${C.url})
 
-AI agents write perfectly good interface code. Left alone, they also write the same interface: a centered headline, a purple gradient, three cards with an icon each. It isn't that they can't do better. Nobody told them what better was.
+Ask an AI for a website and it builds you one in a minute. It's a good one. It's also the one your neighbor got.
 
-${N} tells them. It takes a short brief and returns decisions: this layout, this type, these colors, this one odd device that makes the page yours. Then it checks the result for the usual mistakes.
+## What went wrong
+
+Nothing, technically. Those agents write perfectly decent code. Left to themselves they just all reach for the same page: big headline in the middle, purple gradient, three boxes with a little icon each. They aren't lazy. Nobody told them what you wanted, so they gave you the average of everything, and the average of everything is purple.
+
+So we tell them. ${N} takes a sentence about what you're making and comes back with decisions. This layout. That typeface. One odd detail that makes the page yours, and a second look afterwards to see whether any of it survived.
 
 ## The name
 
-It says what you get, and it says it before anyone has scrolled. We did spend a while on something cleverer, involving a small wedge from the history of printing. It needed a paragraph of explanation and a note on how to pronounce it, which we eventually recognized as feedback.
+It says what you get before you've scrolled anywhere. We did spend a while on something cleverer, involving a small wedge from the history of printing. It needed a paragraph of explanation and a note on how to pronounce it, which we eventually recognized as feedback.
 
-## How it works
+## There's no AI in it
 
-There's no AI on our side. A set of hand written design options, a color engine that calculates contrast instead of guessing it, and a seeded picker that keeps the choices compatible. That's why it's quick, why it costs us almost nothing to run, and why we can give it away without a catch.
+Which is an awkward thing to admit these days. It's a box of hand-written options, some arithmetic that works out whether people can read the colors, and a way of picking that keeps the parts from fighting. That's all. It's also why it answers straight away and costs us next to nothing, so we can give it away without hiding a catch somewhere in the footer.
 
-## What this site is built with
+## What this site is made of
 
-The pad on the front page is the tool itself. Each sheet is a seed, and the text on the back is the exact file your agent would get. The paper is ordinary HTML cut into 22 strips, because that turned out to be enough for it to bend convincingly. The ruler measures the actual mat, in case you were wondering. NaT, the robot, was modeled in code and rendered in Blender, and its file is in the repository with everything else.
+The pad on the front page is the tool. Every sheet is a real design, and the writing on the back is the exact file your agent would get. The paper is ordinary web page, cut into 22 strips, because that turned out to be enough for it to bend convincingly. And yes, the ruler measures. Somebody was going to check.
+
+NaT, the robot, was built in code and photographed in Blender. Its eyes don't match. Nor do its shoes. We could fix that, but then it would be a template.
 
 ## Credit where due
 
-The idea of giving agents a design file was already out there. [TypeUI](https://github.com/bergside/typeui) by Bergside, which is open source under the MIT license, was the starting point for our thinking. ${N} is written from scratch and contains none of its files. If you'd like a large collection of ready made styles, go and look at theirs.
+Giving agents a design in writing wasn't our idea. [TypeUI](https://github.com/bergside/typeui) by Bergside was there first, it's open source, and it got us thinking. Ours is written from scratch and has none of its files in it. We've borrowed good habits from others since, and [wrote down which](/compare).
 
-We've learned from others since. [The comparisons](/compare) say what, and from whom.
-
-The moving robot on the contact page is drawn with [three.js](https://threejs.org), also MIT licensed.
-
-The typefaces come from [Fontsource](https://fontsource.org) and are open source, by designers considerably more patient than us.
+The robot on the contact page moves thanks to [three.js](https://threejs.org). Our typefaces come from [Fontsource](https://fontsource.org), drawn by people with a great deal more patience than us.
 ` },
-{ path: "/brand", title: "Brand assets", description: "Logos, colors, type and NaT the robot, ready to download.", md: `# Brand assets
+{ path: "/brand", title: "Brand assets", script: "extras", description: "Logos, colors, type and NaT the robot, ready to take home.", md: `# Brand assets
 
 Logo: {{base}}/brand/logo-light.svg (light backgrounds), {{base}}/brand/logo-dark.svg (dark backgrounds). Mark: {{base}}/brand/mark.svg. All are also available as png.
 
@@ -146,15 +168,15 @@ Type: Familjen Grotesk for text, Martian Mono for code.
 ...COMPARE,
 { path: "/contact", title: "Contact", description: "Tell us about a bug, an idea or a sheet. A person reads it.", form: true, md: `# Talk to a person
 
-Found a bug, have an idea, or got a sheet so ugly it deserves an audience? Tell us. Include the brief and the sheet number if there is one, so we can see it too.
+Found a bug, had an idea, or got a sheet so ugly it deserves an audience? We'd like to hear about it. Add the brief and the sheet number if there is one, so we can wince along.
 
-The form is at {{base}}/contact. By email: [${C.email}](mailto:${C.email}). Bugs can also go on [GitHub](${SITE.repo}/issues), where everyone can follow along.
+The form is at {{base}}/contact. By email: [${C.email}](mailto:${C.email}). Bugs can also go on [GitHub](${SITE.repo}/issues), where others can watch us fix them.
 ` },
-{ path: "/privacy", title: "Privacy", description: "What we collect, which isn't much, and what we do with it.", md: `# Privacy
+{ path: "/privacy", title: "Privacy", widget: "privacy", script: "extras", description: "What we collect, which makes for a short page, and what we do with it.", md: `# Privacy
 
 Last updated ${SITE.updated}.
 
-The short version: no accounts, no cookies, no analytics and no advertising. We'd have to build something just to spy on you, and we have enough to do.
+No accounts, no cookies, no analytics, no advertising. We'd have to build something specially to spy on you, and there's a robot to maintain.
 
 ## Who is responsible
 
@@ -166,15 +188,22 @@ The short version: no accounts, no cookies, no analytics and no advertising. We'
 | --- | --- | --- | --- |
 | Your IP address and basic request details | Delivering the page and stopping abuse. Our host, Cloudflare, handles this. | Legitimate interest: keeping the service up | Briefly, under Cloudflare's own retention periods |
 | Briefs, colors and code sent to the tools | Working out your answer | Legitimate interest: doing what you asked | Processed in memory. We don't save them |
+| Addresses of pages you ask us to check or read | Opening that page once and reading it | Legitimate interest: doing what you asked | Processed in memory. We don't save the address or the page |
 | Your name, email address and message, if you use the form | Replying to you | Legitimate interest: answering you | Up to 24 months after our last contact |
 
-Briefs sent with a GET request are part of the web address, so they can appear in your browser history and in technical logs along the way. Please don't put secrets or personal details in a brief. "A bakery in Breda" is plenty.
+Briefs sent with a GET request are part of the web address, so they can appear in your browser history and in technical logs along the way. Please keep secrets and personal details out of them. "A bakery in Breda" is plenty, unless there's something about the bakery we should know.
+
+## What stays with you
+
+Sheets you keep in the Studio and the settings on the [accessibility page](/accessibility) are saved in your own browser. They never reach us. You can throw them away with the button above, or by clearing your browser's data.
+
+The page check you run from a bookmark works inside your own browser too. It doesn't send the page to us.
 
 ## Who else sees it
 
 Cloudflare hosts the site and carries the contact form messages. It may process data outside the European Economic Area, under the safeguards the GDPR requires. We don't sell data or share it for marketing.
 
-Your AI agent is a separate matter. Whatever you type into it is covered by the terms of whoever makes it.
+Your AI agent is another matter. What you tell it falls under the terms of whoever makes it, and we'd read those before anything confidential comes up.
 
 ## Your rights
 
@@ -182,25 +211,27 @@ You can ask to see, correct, delete or move your data, ask us to limit how we us
 
 ## Automated decisions
 
-We make none about people. We do make them about typefaces.
+None about people. Typefaces, constantly.
 
 ## Changes
 
-If this page changes, the date at the top changes with it.
+If this page changes, so does the date at the top. That's the whole system.
 ` },
-{ path: "/terms", title: "Terms", description: "The rules for using a free service, kept as short as we could manage.", md: `# Terms
+{ path: "/terms", title: "Terms", widget: "terms", script: "extras", description: "The rules for a free service, kept as short as our nerves allowed.", md: `# Terms
 
 Last updated ${SITE.updated}.
 
-These terms cover the website, the API and the MCP server run by [${C.name}](${C.url}), a trading name of ${C.legal} ("we"). By using them you agree to this page.
+These terms cover the website, the API and the MCP server run by [${C.name}](${C.url}), a trading name of ${C.legal} ("we"). By using them you agree to this page, so we've tried to keep it bearable.
 
 ## What you get
 
-A free service, provided as it is. We'd like it to stay up and we work on that, but we don't promise it will, and we may change or stop it. If your work depends on it, the code is [open source](${SITE.repo}) and you can run your own copy.
+A free service, provided as it is. We'd like it to stay up, and we work on that, but it isn't a promise, and we may change or stop it. Does your work depend on it? Then run your own copy. The code is [open source](${SITE.repo}), partly for this exact reason.
 
 ## What you may do with the results
 
-Anything lawful, including commercial and client work. We claim no rights in the directions, palettes or audits you receive, and you don't have to credit us. Other people may receive a similar or identical result, particularly if they use the same brief and seed.
+Anything lawful, including commercial and client work. We claim no rights in the designs, pages, palettes, logos or reports you receive, and you don't have to credit us. Other people may receive a similar or identical result, particularly if they use the same brief and seed.
+
+Logos are made from a name, a typeface and some shapes. We don't check whether the name or the result belongs to somebody already. Please do that before you print anything.
 
 Fonts have their own open source licenses. They allow commercial use, but do read them if you plan to modify or resell a font.
 
@@ -208,13 +239,14 @@ Fonts have their own open source licenses. They allow commercial use, but do rea
 
 - Don't try to break, overload or resell access to the hosted service.
 - Don't use it for anything unlawful.
+- Only have us open web pages you're allowed to check or copy the design of.
 - Don't send us personal data or secrets in briefs or code.
 
 We may limit or block traffic that causes trouble for everyone else.
 
 ## Check the work
 
-The audit finds common problems. It isn't a legal accessibility review, and a high score isn't proof of compliance with any law or standard. You're responsible for what you publish.
+Our checks find common problems, and our repairs fix some of them. Neither is a legal accessibility review, and a high score isn't proof of compliance with any law or standard. You're responsible for what you publish.
 
 ## Liability
 
@@ -226,9 +258,9 @@ The source code is available under the MIT license. That license covers the code
 
 ## Law
 
-Dutch law applies. Disputes go to the competent court in the Netherlands, unless mandatory consumer law gives you the right to go somewhere closer to home. We'd much rather you [wrote to us](/contact) first.
+Dutch law applies. Disputes go to the competent court in the Netherlands, unless mandatory consumer law gives you the right to go somewhere closer to home. We'd much rather you [wrote to us](/contact) first. We're quite reasonable, and it's cheaper.
 ` },
-{ path: "/legal", title: "Legal notice", description: "Company details, for when you need to know exactly who we are.", md: `# Legal notice
+{ path: "/legal", title: "Legal notice", widget: "legal", script: "extras", description: "Company details, for when you need to know exactly who you're dealing with.", md: `# Legal notice
 
 | | |
 | --- | --- |
@@ -246,22 +278,23 @@ The ${N} source code is MIT licensed. The typefaces on this site are served from
 
 ## Reporting content
 
-If something here infringes your rights, use the [contact form](/contact), say what and where, and we'll look at it promptly.
+If something here infringes your rights, use the [contact form](/contact). Say what and where, and we'll look at it promptly.
 ` },
-{ path: "/accessibility", title: "Accessibility", description: "What we aim for, what we tested, and what's still wanting.", md: `# Accessibility
+{ path: "/accessibility", title: "Accessibility", widget: "accessibility", script: "extras", description: "What we aim for, what still falls short, and some switches to make this site suit you.", md: `# Accessibility
 
-We aim for WCAG 2.2 level AA. It would be a bit rich to sell you contrast ratios and then set this page in pale gray.
+We aim for WCAG 2.2 level AA. It would be a bit rich to go on about readable colors and then set this page in pale gray.
 
 ## What we do
 
 - The text colors on this site meet AA, and so does every palette the engine makes, in light and dark.
 - Everything works with a keyboard, and focus is always visible.
-- You never have to drag anything. The corner of the sheet has a button that does the same job. Nothing is written only there, and screen readers skip them.
-- If your device asks for reduced motion, sheets change without the tearing.
+- You never have to drag anything. The corner of the sheet has a button that does the same job, and so has everything else.
+- If your device asks for less motion, sheets change without the tearing. NaT stands still, which it finds difficult.
 
 ## What we know isn't perfect
 
-- The sketches on the pad are pictures of a design, so screen readers get a short description, and the full design file on the back, instead.
+- The sketches on the pad are pictures of a design. Screen readers get a short description instead, and the full design file on the back.
+- Pages shown inside the Studio are previews of something we made a moment ago. They pass our own checks, but nobody has used them yet.
 - We haven't had an independent audit yet.
 
 If something gets in your way, please [tell us](/contact) what you were trying to do. That's more useful to us than any score.

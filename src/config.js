@@ -5,8 +5,10 @@ export const SITE = {
   url: "https://notatemplate.dev",
   repo: "https://github.com/codesnippetspro/notatemplate",
   tagline: "Design direction for AI agents",
-  version: "0.3.1",
+  version: "0.4.0",
   updated: "2027-01-01",
   // Who runs the site. "name" is the trading name people see; "legal" is the registered company behind it.
   company: { name: "mostly human.", url: "https://mostlyhuman.ai", email: "team@mostlyhuman.ai", legal: "Code Snippets B.V.", address: "Meulenspie 29, 4847 TK Teteringen, the Netherlands", kvk: "78264502", vat: "NL861323336B01" },
 };
+
+export const BIN = SITE.repo.replace("https://github.com/", "github:");

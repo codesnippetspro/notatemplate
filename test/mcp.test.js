@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { handleMcp } from "../src/mcp.js";
+import { TOOLS } from "../src/tools.js";
 const body = (r) => r.text();
 const V = "io.modelcontextprotocol/protocolVersion";
 const post = (msg, headers = {}) => handleMcp(new Request("https://x.test/mcp", { method: "POST", headers: { "content-type": "application/json", ...headers }, body: typeof msg === "string" ? msg : JSON.stringify({ jsonrpc: "2.0", id: 1, ...msg }) }), body);
@@ -10,7 +11,7 @@ test("2026 clients: discover, list and call without a handshake", async () => {
   const d = (await (await modern("server/discover")).json()).result;
   assert.equal(d.resultType, "complete"); assert.ok(d.supportedVersions.includes("2026-07-28"));
   const l = (await (await modern("tools/list")).json()).result;
-  assert.equal(l.tools.length, 6); assert.equal(l.cacheScope, "public");
+  assert.equal(l.tools.length, TOOLS.length); assert.equal(l.cacheScope, "public");
   const c = (await (await modern("tools/call", { name: "check_contrast", arguments: { foreground: "#000", background: "#fff" } })).json()).result;
   assert.match(c.content[0].text, /^21:1/); assert.equal(c.isError, false);
 });

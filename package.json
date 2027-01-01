@@ -1,6 +1,6 @@
 {
   "name": "not-a-template",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -15,5 +15,8 @@
     "esbuild": "^0.28.2",
     "three": "^0.188.0",
     "wrangler": "^4.177.0"
+  },
+  "bin": {
+    "notatemplate": "bin/nat.mjs"
   }
 }

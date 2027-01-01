@@ -1,4 +1,10 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
+  Access-Control-Allow-Origin: *
 /brand/*
   Cache-Control: public, max-age=86400
+/check.js
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *
+/specimen.js
+  Access-Control-Allow-Origin: *

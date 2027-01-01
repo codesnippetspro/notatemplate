@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TOOLS, callTool, wall } from "../src/tools.js";
 
-test("every tool runs", () => {
-  const args = { get_direction: { brief: "Docs for a CLI", seed: 3 }, compare_directions: { brief: "Portfolio for a photographer", count: 4 }, audit_page: { source: "a{color:#999;background:#fff}" }, make_palette: { brand_color: "#ff6b57" }, check_contrast: { foreground: "#999", background: "#fff" }, get_pattern: { section: "hero" } };
-  for (const t of TOOLS) { const r = callTool(t.name, args[t.name]); assert.ok(r.text && r.data, `${t.name}: ${r.error}`); }
+test("every tool runs", async () => {
+  const args = { get_direction: { brief: "Docs for a CLI", seed: 3 }, compare_directions: { brief: "Portfolio for a photographer", count: 4 }, audit_page: { source: "a{color:#999;background:#fff}" }, make_palette: { brand_color: "#ff6b57" }, check_contrast: { foreground: "#999", background: "#fff" }, get_pattern: { section: "hero" }, browse_styles: {}, build_page: { brief: "A tea shop" }, build_slides: { brief: "A tea shop" }, export_tokens: { format: "swiftui" }, make_brand_kit: { name: "Tea & Co" }, get_motion: { id: "press" }, get_flow: { flow: "checkout" }, get_rules: {}, fix_page: { source: "<html><head></head><body><h1>x</h1><input placeholder=\"Email\"></body></html>" }, read_site: { source: "<style>body{background:#fff;color:#222;font-family:Lora}a{color:#0a7}</style>" } };
+  for (const t of TOOLS) { const r = await callTool(t.name, args[t.name]); assert.ok(r.text && r.data, `${t.name}: ${r.error}`); }
 });
 test("compare returns distinct directions whose seeds reproduce", () => {
   const brief = "Booking app for a gym", { directions } = callTool("compare_directions", { brief, count: 6 }).data;

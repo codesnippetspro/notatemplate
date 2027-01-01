@@ -2,6 +2,7 @@
 import { makePalette, hexToOklch, paletteCss } from "./color.js";
 import { typeScale, typeCss, spaceScale } from "./type.js";
 import * as D from "./data.js";
+import { STYLE } from "./styles.js";
 
 export function hash(str) {
   let h = 2166136261;
@@ -26,9 +27,12 @@ function best(text, table) {
   return Object.entries(table).map(([id, v]) => [id, score(text, v.words)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
 }
 
-export function direction({ brief = "", seed = "1", temperament, kind, hue, brand_color, avoid_fonts = [], layout, signature, background, type_pairing } = {}) {
+export function direction({ brief = "", seed = "1", temperament, kind, hue, brand_color, avoid_fonts = [], layout, signature, background, type_pairing, style } = {}) {
   brief = String(brief).slice(0, 2000);
-  const r = rng(`${brief.trim().toLowerCase()}|${seed}`);
+  // A named style is a design somebody already looked at. It ignores the brief, except to decide what kind of page it is.
+  const named = style ? STYLE[style] : null; if (style && !named) return { error: "There is no style with that name. browse_styles lists them." };
+  if (named) { temperament = named.temperament; seed = named.slug; }
+  const r = rng(named ? `style|${named.slug}|${named.salt}` : `${brief.trim().toLowerCase()}|${seed}`);
   const kinds = best(brief, D.KINDS);
   const k = D.KINDS[kind] ? kind : kinds[0]?.[0] || "landing";
 
@@ -45,8 +49,8 @@ export function direction({ brief = "", seed = "1", temperament, kind, hue, bran
   if (own) { H = own[2]; fixedChroma = own[1]; hueFrom = "brand_color"; }
   else if (Number.isFinite(hue)) { H = hue; hueFrom = "hue"; }
   else {
-    const named = Object.entries(D.HUE_WORDS).find(([w]) => hasWord(brief, w));
-    if (named) { H = named[1]; hueFrom = `the word "${named[0]}" in the brief`; }
+    const word = named ? null : Object.entries(D.HUE_WORDS).find(([w]) => hasWord(brief, w));
+    if (word) { H = word[1]; hueFrom = `the word "${word[0]}" in the brief`; }
     else H = pick(r, D.OPEN_HUES) + Math.round(r() * 12 - 6);
   }
   const intensity = fixedChroma !== null ? (fixedChroma < 0.08 ? "muted" : fixedChroma < 0.15 ? "balanced" : "vivid")
@@ -72,7 +76,7 @@ export function direction({ brief = "", seed = "1", temperament, kind, hue, bran
     return { id, name: p.name, variant, how, note: p.note, avoid: p.avoid };
   });
   return {
-    seed: String(seed), brief, kind: k, temperament: temp, hueFrom, pairing, density, ground, ...chosen, sections, palette,
+    seed: String(seed), style: named?.slug, styleName: named?.name, brief, kind: k, temperament: temp, hueFrom, pairing, density, ground, ...chosen, sections, palette,
     type: typeScale({ base: density === "compact" ? 16 : density === "airy" ? 18 : 17, ratio }), space: spaceScale(4, density),
     brandColorNote: own ? `The supplied ${brand_color} set the hue and strength. The brand token is ${palette.light.brand}, adjusted so text on it passes AA.` : undefined,
   };

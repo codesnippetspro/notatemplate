@@ -6,7 +6,7 @@ import { TOOLS, callTool } from "./tools.js";
 const MODERN = "2026-07-28";
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const INFO = { name: SITE.slug, title: SITE.name, version: SITE.version };
-const INSTRUCTIONS = "Design direction for interfaces. Before building UI, call get_direction with a short brief and save the result as DESIGN.md. If the user wants options, call compare_directions first and let them choose. After building, call audit_page, then take screenshots and check them against the direction. If the project already has a design system, follow that and use only audit_page and check_contrast.";
+const INSTRUCTIONS = "Design direction for interfaces. Before building UI, call get_direction with a short brief and save the result as DESIGN.md. If the user wants options, call compare_directions or browse_styles first and let them choose. build_page gives a working start, export_tokens speaks the language of the project. For an existing site, call read_site first and match it. After building, call audit_page or fix_page, then take screenshots and check them against the direction. If the project already has a design system, follow that and use only audit_page and check_contrast.";
 const listed = TOOLS.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema: { ...inputSchema, additionalProperties: false }, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
 
 const HEADERS = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" };
@@ -18,7 +18,7 @@ function decodeName(v) {
   try { return new TextDecoder().decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0))); } catch { return null; }
 }
 
-export async function handleMcp(request, readBody) {
+export async function handleMcp(request, readBody, ctx) {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type, accept, authorization, mcp-protocol-version, mcp-method, mcp-name, mcp-session-id, last-event-id", "access-control-max-age": "86400" } });
   if (request.method !== "POST") return new Response("This is an MCP endpoint. Add its URL to your AI tool, or read /docs.\n", { status: 405, headers: { allow: "POST, OPTIONS", "content-type": "text/plain; charset=utf-8" } });
 
@@ -48,7 +48,7 @@ export async function handleMcp(request, readBody) {
     case "ping": return ok({});
     case "tools/list": return ok({ tools: listed }, true);
     case "tools/call": {
-      const r = callTool(params.name, params.arguments);
+      const r = await callTool(params.name, params.arguments, ctx);
       if (!r) return fail(id, -32602, `Unknown tool: ${String(params.name).slice(0, 80)}`, modern ? 400 : 200);
       if (r.error) return ok({ content: [{ type: "text", text: r.error }], isError: true });
       return ok({ content: [{ type: "text", text: r.text }], structuredContent: r.data, isError: false });

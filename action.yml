@@ -1,0 +1,15 @@
+name: Not A Template check
+description: Checks HTML and CSS for accessibility faults, speed problems and signs of a generated page.
+branding: { icon: edit-3, color: yellow }
+inputs:
+  path: { description: A file, a folder or a public address., default: . }
+  strict: { description: Also fail on medium problems., default: "false" }
+  sarif: { description: Write the results to this file for GitHub code scanning., default: "" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env: { NAT_PATH: "${{ inputs.path }}", NAT_STRICT: "${{ inputs.strict }}", NAT_SARIF: "${{ inputs.sarif }}", NAT_HOME: "${{ github.action_path }}" }
+      run: |
+        if [ -n "$NAT_SARIF" ]; then node "$NAT_HOME/bin/nat.mjs" check "$NAT_PATH" --sarif="$NAT_SARIF" || true; fi
+        if [ "$NAT_STRICT" = "true" ]; then node "$NAT_HOME/bin/nat.mjs" check "$NAT_PATH" --strict; else node "$NAT_HOME/bin/nat.mjs" check "$NAT_PATH"; fi
