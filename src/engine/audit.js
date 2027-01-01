@@ -69,6 +69,8 @@ const STYLE_RULES = [
   ["originality", "low", "gray-on-color", /background(?:-color)?\s*:\s*(?:#(?:1[0-9a-f]|2[0-9a-f])[0-9a-f]{4}|var\(--brand\))[^{}]{0,300}[;\s]color\s*:\s*#(?:9ca3af|94a3b8|a1a1aa|6b7280)/gi, "Gray text on a dark or colored background.", "Use a lighter version of that background's own color."],
 ];
 
+/** What's between the head tags. Plain lookups, so a page full of unclosed heads costs nothing extra. */
+const headOf = (x) => { const to = x.search(/<\/head>/i), from = to < 0 ? -1 : x.search(/<head\b/i); return from < 0 || from > to ? "" : x.slice(x.indexOf(">", from) + 1, to); };
 export function audit(source) {
   const src = String(source || "");
   if (!src.trim()) return { error: "Send the HTML or CSS source as text." };
@@ -152,7 +154,7 @@ export function audit(source) {
       if ((attr(m[0], "width") === null || attr(m[0], "height") === null) && !/aspect-ratio/.test(m[0])) add("performance", "medium", "img-size", "Image without width and height, which causes layout shift.", "Set both attributes to the intrinsic size.", m.index);
       if (n === 1 && /lazy/i.test(attr(m[0], "loading") || "")) add("performance", "medium", "lazy-first", "The first image is lazy loaded, which delays it if it is in the first screen.", "Remove loading=lazy from it.", m.index);
     }
-    const head = (src.match(/<head\b[^<>]{0,1500}>([\s\S]*?)<\/head>/i) || ["", ""])[1];
+    const head = headOf(src);
     for (const m of head.matchAll(/<script\b[^<>]{0,1500}\ssrc\s*=[^<>]{0,1500}>/gi)) if (!/\s(defer|async)\b|type\s*=\s*["']?module/i.test(m[0])) add("performance", "high", "blocking-script", "Render blocking script in head.", "Add defer or type=module.", src.indexOf(m[0]));
     if (/fonts\.googleapis\.com/i.test(head)) add("performance", "low", "remote-fonts", "Fonts load from Google, which costs an extra connection and shares visitor IP addresses with a third party.", "Self host the WOFF2 files.", src.indexOf("fonts.googleapis.com"));
     if (/cdn\.tailwindcss\.com|@tailwindcss\/browser/.test(src)) add("performance", "high", "tailwind-cdn", "Tailwind compiles in the browser.", "Build the CSS ahead of time.", src.search(/cdn\.tailwindcss\.com|@tailwindcss\/browser/));
@@ -191,7 +193,7 @@ export function audit(source) {
     for (const m of tags("(?:video|audio)")) { if (/\sautoplay\b/i.test(m[0]) && !/\smuted\b/i.test(m[0])) add("accessibility", "high", "autoplay", "Something plays sound by itself.", "Let people press play.", m.index); }
     for (const m of markup.matchAll(/<table\b[\s\S]{0,4000}?<\/table>/gi)) if (!/<th\b/i.test(m[0]) && !/role\s*=\s*["']?(presentation|none)/i.test(m[0])) add("accessibility", "medium", "table-headers", "A table without header cells.", "Use th with a scope.", m.index);
     if (full) {
-      const headTags = (src.match(/<head\b[^<>]{0,1500}>([\s\S]*?)<\/head>/i) || ["", ""])[1], title = (headTags.match(/<title[^<>]*>([^<]*)/i) || ["", ""])[1].trim();
+      const headTags = headOf(src), title = (headTags.match(/<title[^<>]*>([^<]*)/i) || ["", ""])[1].trim();
       if (!/name\s*=\s*["']?description/i.test(headTags)) add("performance", "low", "description", "No description for search engines.", "One sentence on what people find here.");
       if (!/<meta[^<>]{0,200}charset/i.test(headTags)) add("accessibility", "medium", "charset", "No character set.", '<meta charset="utf-8"> as the first thing in head.');
       if (/^(vite( \+ \w+)?( app)?|react app|document|untitled( document)?|create next app|home|index|website|my (app|site|website))$/i.test(title)) add("originality", "high", "default-title", `The page is called "${title}".`, "Give it its own name.", src.indexOf(title));

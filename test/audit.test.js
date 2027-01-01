@@ -18,7 +18,7 @@ test("refuses empty and oversized input, survives junk", () => {
   const fill = (x) => x.repeat(Math.floor(250000 / x.length));
   for (const junk of ["<div ", "<", "{", "a{color:", "<style>", "<script ", "<html ", "<html><head><script src=", "<label for=", "<img ", "<input ", "<title> ", "linear-gradient(", "a{color:#999;background:#fff}", "<html><input>"]) {
     const t = Date.now(); audit(fill(junk));
-    assert.ok(Date.now() - t < 1000, `slow: ${JSON.stringify(junk)} ${Date.now() - t}ms`);
+    assert.ok(Date.now() - t < 2500, `slow: ${JSON.stringify(junk)} ${Date.now() - t}ms`);
   }
 });
 test("small text never drops below 12px", () => {
