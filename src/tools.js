@@ -6,7 +6,7 @@ import * as D from "./engine/data.js";
 import { STYLES, STYLE } from "./engine/styles.js";
 import { buildPage, buildSlides } from "./engine/page.js";
 import { FORMATS } from "./engine/export.js";
-import { ASSETS } from "./engine/kit.js";
+import { ASSETS, MARKS, CASES, TRACKS, FRAMES, PEOPLE } from "./engine/kit.js";
 import { MOVES, MOVE_GROUPS, MOTION_RULES } from "./engine/motion.js";
 import { FLOWS, flowText } from "./engine/flows.js";
 import { RULES, RULE_COUNT, ruleText } from "./engine/rules.js";
@@ -96,9 +96,9 @@ export const TOOLS = [
   },
   {
     name: "make_brand_kit", title: "Make a brand kit",
-    description: "A small matching brand for a name: logo for light and dark, app icon, share image, square post, banner and business card as SVG files with the font inside, plus the design file. Returns addresses you can download. Check yourself that the name and logo are free to use.",
-    inputSchema: { type: "object", properties: { name: str("The name on the logo.", { maxLength: 40 }), line: str("One sentence for the share images.", { maxLength: 120 }), ...look }, required: ["name"] },
-    run: (a, ctx) => { const d = direction(a); if (d.error) return d; const files = Object.entries(ASSETS).map(([id, [name, w, h]]) => ({ id, name, width: w, height: h, url: link(ctx, `/kit/${id}.svg`, a, { name: a.name, line: a.line }) })); return { text: `# Brand kit for ${a.name}\n${files.map((f) => `- ${f.name}, ${f.width} by ${f.height}: ${f.url}`).join("\n")}\n- Design file: ${link(ctx, "/direction.md", { brief: a.name, ...a })}\n\nFonts: ${d.pairing.d} and ${d.pairing.b}. Main color ${d.palette.light.brand}.`, data: { ...summary(d), files } }; },
+    description: `A whole brand for a name: ${Object.keys(ASSETS).length} SVG files with logos, icons, social sizes, print and sheets, plus a brand guide and an email signature. Letters are outlines, so files open anywhere. Returns addresses you can download. Check yourself that the name and logo are free to use.`,
+    inputSchema: { type: "object", properties: { name: str("The name on the logo.", { maxLength: 40 }), line: str("One sentence for posters and posts.", { maxLength: 120 }), mark: str("What kind of mark goes with it.", { enum: Object.keys(MARKS) }), again: str("A number, for another version of the same kind of mark.", { maxLength: 3 }), case: str("Capitals.", { enum: Object.keys(CASES) }), track: str("Space between the letters.", { enum: Object.keys(TRACKS) }), frame: str("Put the mark on a shape.", { enum: Object.keys(FRAMES) }), ...Object.fromEntries(PEOPLE.map((k) => [k, str(`For the card, the letter and the signature: ${k === "person" ? "the name of a person" : k}.`, { maxLength: 80 })])), ...look }, required: ["name"] },
+    run: (a, ctx) => { const d = direction(a); if (d.error) return d; const o = { name: a.name, line: a.line, mark: a.mark, again: a.again, case: a.case, track: a.track, frame: a.frame, ...Object.fromEntries(PEOPLE.map((k) => [k, a[k]])) }, files = Object.entries(ASSETS).map(([id, [name, w, h, group]]) => ({ id, name, group, width: w, height: h, url: link(ctx, `/kit/${id}.svg`, a, o) })), guide = link(ctx, "/kit/guide.html", a, o), edit = link(ctx, "/brand-kit", a, o); return { text: `# Brand kit for ${a.name}\nEverything in one place, to change it or download it as a zip: ${edit}\nBrand guide: ${guide}\nEmail signature: ${link(ctx, "/kit/signature.html", a, o)}\nDesign file: ${link(ctx, "/direction.md", { brief: a.name, ...a })}\n\n${files.map((f) => `- ${f.name}, ${f.width} by ${f.height}: ${f.url}`).join("\n")}\n\nFonts: ${d.pairing.d} and ${d.pairing.b}. Main color ${d.palette.light.brand}.`, data: { ...summary(d), guide, edit, files } }; },
   },
   {
     name: "get_motion", title: "Get animations",

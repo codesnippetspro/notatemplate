@@ -3,6 +3,7 @@ import { makePalette, hexToOklch, paletteCss } from "./color.js";
 import { typeScale, typeCss, spaceScale } from "./type.js";
 import * as D from "./data.js";
 import { reasons } from "./know.js";
+import { voiceText } from "./voice.js";
 import { STYLE } from "./styles.js";
 
 export function hash(str) {
@@ -129,6 +130,9 @@ export function directionMarkdown(d) {
 
 Seed \`${d.seed}\`. ${D.KINDS[d.kind].name}. ${T.gist}
 ${d.brief ? `\nBrief: ${d.brief}\n` : ""}
+## How it talks
+${voiceText(d.temperament)}
+
 ## Why it looks like this
 ${reasons(d).map((r) => `- **${r.part}, ${r.choice}:** ${r.why}`).join("\n")}
 

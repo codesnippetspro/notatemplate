@@ -7,9 +7,11 @@ import { direction } from "./engine/generate.js";
 import { fetchPage } from "./fetch.js";
 import { SCREENS, BLOCKS, SAMPLES } from "./engine/screens.js";
 import { reasons } from "./engine/know.js";
+import { MOVES, demoPage } from "./engine/motion.js";
 import { buildPage, buildSlides } from "./engine/page.js";
 import { FORMATS } from "./engine/export.js";
-import { ASSETS, kitSvg, kitFont } from "./engine/kit.js";
+import { ASSETS, PEOPLE, kitSvg, kitFonts, signature } from "./engine/kit.js";
+import { buildGuide } from "./engine/guide.js";
 import { renderPage, pageMarkdown, PAGES, SKILL, TOPICS } from "./site/pages.js";
 import FONTS from "./site/fonts.json" with { type: "json" };
 
@@ -78,11 +80,14 @@ export default {
     return copy;
   },
 };
+// Letter shapes, kept for as long as this copy of the site runs.
+const shapes = new Map();
+async function outline(env, base, f) { if (shapes.has(f)) return shapes.get(f); if (!env.ASSETS) return null; const a = await env.ASSETS.fetch(new Request(`${base}/outlines/${f}.json`)); if (!a.ok) return null; const j = await a.json(); if (shapes.size > 24) shapes.clear(); shapes.set(f, j); return j; }
 async function route(request, env) {
     const url = new URL(request.url), base = url.origin, path = url.pathname.replace(/(.)\/+$/, "$1"), get = request.method === "GET" || request.method === "HEAD";
     const ctx = { base, fetchPage: async (u) => { if (env.FETCH_LIMIT) { const { success } = await env.FETCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return { error: "That's a lot of pages at once. Please try again in a minute." }; } return fetchPage(u, url.hostname); } };
     if (path === "/mcp") return handleMcp(request, readBody, ctx);
-    const made = /^\/(page|slides|screen)\.html$|^\/tokens\/([a-z-]+)$|^\/kit\/([a-z-]+)\.svg$/.exec(path);
+    const made = /^\/(page|slides|screen)\.html$|^\/tokens\/([a-z-]+)$|^\/kit\/([a-z-]+)\.(svg|html)$/.exec(path);
     if (made) {
       if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
       const q = Object.fromEntries(url.searchParams), args = Object.fromEntries(LOOK.filter((k) => q[k]).map((k) => [k, q[k]])), name = (q.name || "").slice(0, 40), no = (e) => text(e + "\n", "text/plain", 400), file = (n, type) => ({ "content-disposition": `${q.download ? "attachment" : "inline"}; filename="${n}"`, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", ...DAY, ...(type ? { "content-security-policy": type } : {}) });
@@ -91,9 +96,16 @@ async function route(request, env) {
       if (made[1]) { const list = (k) => (url.searchParams.getAll(k).slice(0, 12).map((x) => x.split("|").map((y) => y.trim().slice(0, 300)))), b = (made[1] === "page" ? buildPage : buildSlides)({ ...args, content: { name, headline: (q.headline || "").slice(0, 200), text: (q.text || "").slice(0, 600), button: (q.button || "").slice(0, 60), items: list("item"), questions: list("question") } }, base); return text(b.html, "text/html", 200, file(made[1] === "page" ? "index.html" : "slides.html", `sandbox allow-scripts allow-popups allow-forms; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src data:; script-src ${made[1] === "slides" ? "'unsafe-inline'" : "'none'"}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`)); }
       const d = direction(args);
       if (made[2]) { const f = Object.hasOwn(FORMATS, made[2]) && FORMATS[made[2]]; return f ? text(f.make(d), f.lang === "json" ? "application/json" : "text/plain", 200, file(f.file)) : no(`No such format. Try: ${Object.keys(FORMATS).join(", ")}.`); }
+      const o = { name: name || "Untitled", line: (q.line || "").slice(0, 120), ...Object.fromEntries(["mark", "case", "track", "frame", "again", ...PEOPLE].map((k) => [k, (q[k] || "").slice(0, 80)])) };
+      if (made[4] === "html") {
+        const at = (a) => { const u = new URL(`/kit/${a}.svg`, base); for (const [k, v] of url.searchParams) if (k !== "download") u.searchParams.set(k, v); return u.href; };
+        if (made[3] === "guide") return text(buildGuide(d, o, base, at), "text/html", 200, file("brand-guide.html", `sandbox allow-popups; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src ${base}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`));
+        if (made[3] === "signature") return text(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Email signature</title></head><body>${signature(d, o, "mark.png")}</body></html>`, "text/html", 200, file("signature.html", `sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src 'none'; frame-ancestors 'self'`));
+        return no("Try /kit/guide.html or /kit/signature.html.");
+      }
       if (!Object.hasOwn(ASSETS, made[3])) return no(`No such file. Try: ${Object.keys(ASSETS).join(", ")}.`);
-      let font = ""; const ff = kitFont(d); if (ff && env.ASSETS) { const a = await env.ASSETS.fetch(new Request(`${base}/fonts/${ff}`)); if (a.ok) font = b64(new Uint8Array(await a.arrayBuffer())); }
-      return text(kitSvg(made[3], d, { name: name || "Untitled", line: (q.line || "").slice(0, 120) }, font), "image/svg+xml", 200, file(`${made[3]}.svg`, "default-src 'none'; style-src 'unsafe-inline'; font-src data:"));
+      const files = await Promise.all(kitFonts(d).map((f) => outline(env, base, f)));
+      return text(kitSvg(made[3], d, o, files), "image/svg+xml", 200, file(`${made[3]}.svg`, "default-src 'none'; style-src 'unsafe-inline'"));
     }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type, accept", "access-control-max-age": "86400" } });
     if (path === "/api/contact") return request.method === "POST" ? contact(request, env) : json({ error: "Use POST." }, 405, { allow: "POST" });
@@ -108,6 +120,8 @@ async function route(request, env) {
       const d = direction(args), fam = [d.pairing.d, d.pairing.b, d.pairing.m];
       return json({ ...r.data, layoutId: d.layout.id, signatureId: d.signature.id, surfaceId: d.surface.id, groundId: d.ground.id, markdown: r.text, reasons: reasons(d), sections: d.sections.map(({ name, variant }) => ({ name, variant })), fonts: Object.fromEntries(["display", "body", "mono"].map((k, i) => [k, { family: fam[i], files: FONTS[fam[i]] || [] }])), radius: d.shape.radius }, 200, DAY);
     }
+    if (path === "/api/moves") return get ? json(Object.fromEntries(MOVES.map((m) => [m.id, { html: m.html, css: m.full }])), 200, DAY) : json({ error: "Use GET." }, 405, { allow: "GET" });
+    const mv = path.match(/^\/move\/([a-z0-9-]+)\.html$/); if (mv) { const m = MOVES.find((x) => x.id === mv[1]); if (!m) return json({ error: "No animation by that name." }, 404); return new Response(demoPage(m, base), { headers: { "content-type": "text/html; charset=utf-8", ...DAY, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "content-security-policy": `sandbox allow-scripts allow-forms; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src ${base}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'` } }); }
     if (path === "/api/screens") return get ? json({ screens: SCREENS, blocks: Object.fromEntries(Object.entries(BLOCKS).map(([k, b]) => [k, b.slice(0, 2)])), samples: SAMPLES }, 200, DAY) : json({ error: "Use GET." }, 405, { allow: "GET" });
     if (path === "/api/sheets") {
       if (!get) return json({ error: "Use GET." }, 405, { allow: "GET" });
