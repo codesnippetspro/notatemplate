@@ -1,7 +1,8 @@
 // Stateless MCP over HTTP. Speaks the 2026-07-28 revision (no handshake) and the
 // older initialize-based revisions, because clients upgrade at their own pace.
 import { SITE } from "./config.js";
-import { TOOLS, callTool } from "./tools.js";
+import { TOOLS, callTool, validate } from "./tools.js";
+import { PROJECTS_TOOL } from "./account.js";
 
 const MODERN = "2026-07-28";
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
@@ -10,6 +11,7 @@ const ASKS = new Set(["read_sketch", "write_copy", "second_opinion"]);
 const INSTRUCTIONS = "Design direction for interfaces. Before building UI, call get_direction with a short brief and save the result as DESIGN.md. If the user wants options, call compare_directions or browse_styles first and let them choose. build_page gives a working start, export_tokens speaks the language of the project. For an existing site, call read_site first and match it. After building, call audit_page or fix_page, then take screenshots and check them against the direction. If the project already has a design system, follow that and use only audit_page and check_contrast.";
 const listed = TOOLS.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema: { ...inputSchema, additionalProperties: false }, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: !ASKS.has(name), openWorldHint: false } }));
 
+const mine = { name: PROJECTS_TOOL.name, title: PROJECTS_TOOL.title, description: PROJECTS_TOOL.description, inputSchema: { ...PROJECTS_TOOL.inputSchema, additionalProperties: false }, annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } };
 const HEADERS = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" };
 const send = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: HEADERS });
 const fail = (id, code, message, status = 400, data) => send({ jsonrpc: "2.0", id: id ?? null, error: { code, message, ...(data ? { data } : {}) } }, status);
@@ -47,9 +49,9 @@ export async function handleMcp(request, readBody, ctx) {
     case "server/discover": return ok({ supportedVersions: [MODERN, ...LEGACY], capabilities: { tools: {} }, instructions: INSTRUCTIONS }, true);
     case "initialize": return ok({ protocolVersion: LEGACY.includes(params.protocolVersion) ? params.protocolVersion : LEGACY[0], capabilities: { tools: {} }, serverInfo: INFO, instructions: INSTRUCTIONS });
     case "ping": return ok({});
-    case "tools/list": return ok({ tools: listed }, true);
+    case "tools/list": return ctx?.me ? ok({ tools: [...listed, mine] }) : ok({ tools: listed }, true);
     case "tools/call": {
-      const r = await callTool(params.name, params.arguments, ctx);
+      let r; if (params.name === PROJECTS_TOOL.name && ctx?.me) { const bad = validate(PROJECTS_TOOL.inputSchema, params.arguments || {}); r = bad ? { error: bad } : await PROJECTS_TOOL.run(params.arguments, ctx); } else r = await callTool(params.name, params.arguments, ctx);
       if (!r) return fail(id, -32602, `Unknown tool: ${String(params.name).slice(0, 80)}`, modern ? 400 : 200);
       if (r.error) return ok({ content: [{ type: "text", text: r.error }], isError: true });
       return ok({ content: [{ type: "text", text: r.text }], structuredContent: r.data, isError: false });

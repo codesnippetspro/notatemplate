@@ -1,9 +1,10 @@
 import { read, write } from "./prefs.js";
+import { keep as keepProject } from "./member.js";
 import { $, $$, say, near, draw, copyText, tabs, PROJECTS } from "./theme.js";
 import { copyFor } from "./specimen.js";
 import { ask as model, left, mic } from "./ask.js";
 import { png, save } from "./pack.js";
-const form = $("#studio"), f = form.elements, KEYS = ["brief", "name", "style", "kind", "layout", "type_pairing", "background", "signature", "brand_color"], status = $("#s-status"), HOST = location.origin;
+const form = $("#studio"), f = form.elements, KEYS = ["brief", "name", "style", "kind", "layout", "type_pairing", "background", "signature", "brand_color", "pictures"], status = $("#s-status"), HOST = location.origin;
 let seed = 1, view = "page", width = innerWidth < 700 ? 390 : 1440, run = 0;
 const from = new URLSearchParams(location.search); for (const k of KEYS) { const v = from.get(k); if (v && f[k]) f[k].value = v; } if (from.get("seed")) seed = from.get("seed"); if (from.get("style") && !from.get("brief")) f.brief.value = PROJECTS[[...from.get("style")].reduce((n, c) => n + c.charCodeAt(0), 0) % PROJECTS.length];
 if (["layout", "type_pairing", "background", "signature", "brand_color", "kind"].some((k) => from.get(k))) $(".fuss").open = true;
@@ -43,3 +44,5 @@ $("#s-photo").addEventListener("change", async (e) => { const file = e.target.fi
   const top = Object.values(bins).sort((p, q) => q.n - p.n).slice(0, 5).map((o) => "#" + [o.r, o.g, o.l].map((v) => Math.round(v / o.n).toString(16).padStart(2, "0")).join("")); box.hidden = !top.length; if (!top.length) return say(status, "That photo is all grays. Handsome, but there's no color in it to take.");
   const take = (hex) => { f.brand_color.value = hex; $$("button", box).forEach((y) => y.setAttribute("aria-pressed", y.dataset.c === hex)); show(); }; box.replaceChildren(...top.map((hex) => { const y = document.createElement("button"); y.type = "button"; y.dataset.c = hex; y.style.background = hex; y.setAttribute("aria-label", `Use ${hex}`); y.addEventListener("click", () => take(hex)); return y; })); take(top[0]); } catch { say(status, "We couldn't open that picture. A JPG or PNG works best."); } });
 hang(); show();
+
+keepProject({ shape: "studio", button: $("#s-save"), status, make: () => ({ name: title(), data: { look: look({ name: title() }), ...(words ? { words } : {}) } }), use: async ({ look: l = {}, words: w }, name) => { for (const k of KEYS) if (f[k]) f[k].value = l[k] || ""; f.name.value = l.name || name; if (l.seed) seed = l.seed; if (w?.headline && Array.isArray(w.items)) { words = { ...w, questions: w.questions || [] }; $("#s-unwords").hidden = false; } await show(); } });

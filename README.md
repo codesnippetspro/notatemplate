@@ -80,6 +80,18 @@ Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The s
 
 `AI_BUDGET` in `wrangler.jsonc` is the most the site may spend on models in a month, in dollars. Every job sets its highest possible price aside first, so the total can't go over. Each visitor gets ten turns a day. Remove the `ai` binding and those buttons politely say no, while everything else keeps working. Running it locally without a Cloudflare login? Leave that binding out there too.
 
+## The paid plan
+
+It's off until these three secrets exist, and then the pages, the footer links and the legal paragraphs appear by themselves:
+
+```
+npx wrangler secret put STRIPE_KEY      # a restricted key: write for Checkout Sessions, Customer portal and Subscriptions
+npx wrangler secret put STRIPE_PRICE    # the id of a monthly price, tax included
+npx wrangler secret put STRIPE_HOOK     # the signing secret of a webhook
+```
+
+The webhook goes to `/api/account/payments` and listens for `checkout.session.completed` and `customer.subscription.*`. `PLAN_PRICE` in `wrangler.jsonc` is the price people read, so keep it the same as the one in Stripe. Sign-in links are sent from `CONTACT_FROM`. Every member has their own small database (`src/member.js`), and deleting an account deletes all of it.
+
 ## Where things are
 
 | Path | What |
@@ -91,6 +103,7 @@ Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The s
 | `src/engine/page.js` | Working pages and slides. One block of CSS per layout |
 | `src/engine/export.js`, `kit.js`, `styles.js`, `motion.js`, `flows.js`, `rules.js`, `fix.js`, `read.js` | What their names say |
 | `src/ai.js`, `src/ledger.js` | The four AI jobs, and the purse that stops them |
+| `src/account.js`, `src/member.js`, `src/site/plan.js` | The paid plan: signing in, paying, saved projects |
 | `src/engine/writeback.js`, `bin/live.mjs`, `src/client/live.js` | The editor for running sites, and how it finds the right line |
 | `src/engine/art.js`, `src/engine/pictures.js` | The museum pictures, and how one gets matched to a brief |
 | `src/engine/examples.js` | The real pages and our notes on them |

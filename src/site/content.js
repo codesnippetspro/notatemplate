@@ -193,7 +193,7 @@ The form is at {{base}}/contact. By email: [${C.email}](mailto:${C.email}). Bugs
 
 Last updated ${SITE.updated}.
 
-No accounts, no cookies, no analytics, no advertising. We'd have to build something specially to spy on you, and there's a robot to maintain.
+{{free}}No accounts, no cookies, no analytics, no advertising.{{/free}}{{plan}}No analytics, no advertising, and no cookies or accounts unless you get [the plan](/plan).{{/plan}} We'd have to build something specially to spy on you, and there's a robot to maintain.
 
 ## Who is responsible
 
@@ -208,7 +208,11 @@ No accounts, no cookies, no analytics, no advertising. We'd have to build someth
 | Addresses of pages you ask us to check or read | Opening that page once and reading it | Legitimate interest: doing what you asked | Processed in memory. We don't save the address or the page |
 | A sketch, a recording, facts or a page, when you press a button that uses AI | Reading, hearing, writing or judging it, because you asked | Legitimate interest: doing what you asked | Until the answer is back. Neither we nor Cloudflare keep it, and it isn't used to train a model |
 | A scrambled version of your IP address, when you use AI | Counting your ten turns | Legitimate interest: making it last for everyone | Until midnight UTC. Then the key goes too, so nobody can unscramble it |
-| Your name, email address and message, if you use the form | Replying to you | Legitimate interest: answering you | Up to 24 months after our last contact |
+{{plan}}| Your email address, when you sign in | Sending you the link, and knowing which projects are yours | Contract | Until you delete your account. If you never use the link, about an hour |
+| The projects you save, and your agent's notes | Keeping them for you | Contract | Until you delete them or your account |
+| Whether you have the plan, until when, and your customer number at Stripe | Giving you what you pay for | Contract | Until you delete your account |
+| Invoices and payments | Our bookkeeping | Legal obligation | Seven years, as Dutch tax law requires |
+{{/plan}}| Your name, email address and message, if you use the form | Replying to you | Legitimate interest: answering you | Up to 24 months after our last contact |
 
 Briefs sent with a GET request are part of the web address, so they can appear in your browser history and in technical logs along the way. Please keep secrets and personal details out of them. "A bakery in Breda" is plenty, unless there's something about the bakery we should know.
 
@@ -224,7 +228,15 @@ Sheets you keep in the Studio, your [board](/board), what you type into the [bra
 
 The page check you run from a bookmark works inside your own browser too. It doesn't send the page to us. Neither does the [editor](/live) you run on your own computer, which changes files on your own disk and nowhere else.
 
-## Who else sees it
+{{plan}}## If you have the plan
+
+Signing in puts one cookie in your browser. It says who you are, lasts 60 days, and is strictly necessary, which is why nobody asked you about it. Your projects are stored at Cloudflare. We don't read them, and nobody trains a model on them.
+
+Stripe takes the payments and handles your card, your name and your invoices. It's responsible for part of that itself, under [its own privacy policy](https://stripe.com/privacy). We never see your card number.
+
+You can download everything and delete your account on [your own page](/account). That takes effect straight away.
+
+{{/plan}}## Who else sees it
 
 Cloudflare hosts the site, runs the models and carries the contact form messages. It may process data outside the European Economic Area, under the safeguards the GDPR requires. We don't sell data or share it for marketing.
 
@@ -250,9 +262,19 @@ These terms cover the website, the API and the MCP server run by [${C.name}](${C
 
 ## What you get
 
-A free service, provided as it is. We'd like it to stay up, and we work on that, but it isn't a promise, and we may change or stop it. Does your work depend on it? Then run your own copy. The code is [open source](${SITE.repo}), partly for this exact reason.
+{{free}}A free service, provided as it is.{{/free}}{{plan}}The free part is provided as it is.{{/plan}} We'd like it to stay up, and we work on that, but it isn't a promise, and we may change or stop it. Does your work depend on it? Then run your own copy. The code is [open source](${SITE.repo}), partly for this exact reason.
 
-## What you may do with the results
+{{plan}}## The plan
+
+[The plan](/plan) costs {{price}} a month, tax included. It starts when you order it and renews every month until you stop it. You can stop it at any time on [your own page](/account), and it then runs to the end of the month you've paid for.
+
+You can change your mind within 14 days of starting. Tell us through the [contact form](/contact) or by email, in any words you like, and we'll return the full amount within 14 days, the way you paid it.
+
+If we change the price, we'll email you at least 30 days before, and you can stop first. If we ever end the plan, you get back what you paid for the time you didn't get, and at least 30 days to download your projects.
+
+A member can use up to 100 AI turns a day, and no more in a month than the models cost us three dollars for. Keep a copy of work that matters. We take care of it, but we're not a backup.
+
+{{/plan}}## What you may do with the results
 
 Anything lawful, including commercial and client work. We claim no rights in the designs, pages, palettes, logos or reports you receive, and you don't have to credit us. Other people may receive a similar or identical result, particularly if they use the same brief and seed.
 
@@ -281,7 +303,7 @@ Our checks find common problems, and our repairs fix some of them. Neither is a 
 
 ## Liability
 
-As far as the law allows, we aren't liable for indirect loss, lost profit or lost data that comes from using a free service. Nothing here limits liability for intent, deliberate recklessness, or anything else that can't be limited by law. If you're a consumer, your statutory rights stay as they are.
+As far as the law allows, we aren't liable for indirect loss, lost profit or lost data that comes from using {{free}}a free service{{/free}}{{plan}}the free part, and for the plan we're liable for at most what you paid in the past twelve months{{/plan}}. Nothing here limits liability for intent, deliberate recklessness, or anything else that can't be limited by law. If you're a consumer, your statutory rights stay as they are.
 
 ## The code
 

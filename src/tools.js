@@ -195,7 +195,7 @@ export const TOOLS = [
   },
 ];
 
-function validate(schema, a) {
+export function validate(schema, a) {
   if (!a || typeof a !== "object" || Array.isArray(a)) return "Arguments must be an object.";
   for (const k of schema.required || []) if (a[k] === undefined || a[k] === "") return `Missing "${k}".`;
   for (const [k, v] of Object.entries(a)) {

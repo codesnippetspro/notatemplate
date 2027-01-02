@@ -1,9 +1,10 @@
 // The board: an endless table full of designs. Every design can branch. It all stays in this browser, unless you share the address.
 import { $, $$, say, copyText, PROJECTS } from "./theme.js";
+import { keep as keepProject } from "./member.js";
 import { read, write } from "./prefs.js";
 import { copyFor } from "./specimen.js";
 import { direction, buildPage, buildScreen, SCREENS, LAYOUTS, PAIRINGS, GROUNDS, SIGNATURES, STYLES, suits } from "./engine.js";
-const KEY = "nat-board", W = 300, H = 380, GAP = 70, table = $("#table"), world = $("#world"), wires = $("#wires"), status = $("#b-status"), FIELDS = ["brief", "seed", "style", "layout", "type_pairing", "background", "signature", "brand_color"];
+const KEY = "nat-board", W = 300, H = 380, GAP = 70, table = $("#table"), world = $("#world"), wires = $("#wires"), status = $("#b-status"), FIELDS = ["brief", "seed", "style", "layout", "type_pairing", "background", "signature", "brand_color", "pictures"];
 let at = { x: 0, y: 0, k: 1 }, nodes = [], past = [], picked = null, show = "page", next = 1;
 const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; }, rand = (l) => l[Math.floor(Math.random() * l.length)], find = (id) => nodes.find((n) => n.id === id);
 const clean = (a) => Object.fromEntries(FIELDS.filter((k) => a[k]).map((k) => [k, String(a[k]).slice(0, 300)])), made = new Map(), design = (n) => { const k = JSON.stringify(n.args); if (!made.has(k)) made.set(k, direction(n.args)); return made.get(k); };
@@ -72,4 +73,5 @@ const load = (list) => list.slice(0, 80).map(([id, args, x, y, up, label, star])
   next = Math.max(1, ...nodes.map((n) => n.id + 1)); $("#b-show").value = show; $("#b-brief").placeholder = rand(PROJECTS); if (fromLink) history.replaceState(null, "", "/board");
   if (q.get("brief")) { step(); const n = add(Object.fromEntries(q), nodes.length ? Math.max(...nodes.map((m) => m.x)) + W + 110 : 0, 0, 0); picked = n?.id; history.replaceState(null, "", "/board"); }
   if (!nodes.length) start("A bakery that opens at five in the morning"); else { draw(); fit(); }
+  await keepProject({ shape: "board", button: $("#b-save"), status, make: () => ({ name: nodes[0] ? copyFor(nodes[0].args.brief).name : "Board", data: { nodes, show } }), use: (d) => { const l = (d.nodes || []).filter((n) => n?.args?.brief && Number.isFinite(n.x) && !design({ args: clean(n.args) }).error); if (!l.length) return; step(); nodes = l; picked = null; if (SCREENS.some((s) => s.id === d.show) || d.show === "page") show = d.show; $("#b-show").value = show; next = Math.max(1, ...nodes.map((n) => n.id + 1)); draw(); fit(); } });
 })(); addEventListener("resize", () => move());

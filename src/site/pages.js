@@ -6,6 +6,7 @@ import { CONTENT } from "./content.js";
 import { CSS, INKS, VS, LAB } from "./style.js";
 import { TOOLS, wall } from "../tools.js";
 import { audit } from "../engine/audit.js";
+import { PLAN_PAGES } from "./plan.js";
 import { MOVES } from "../engine/motion.js";
 import { direction, countDesigns } from "../engine/generate.js";
 import * as D from "../engine/data.js";
@@ -34,6 +35,7 @@ export function markdown(src) {
   return out.join("\n");
 }
 
+export { PLAN_PAGES };
 export const PAGES = [{ path: "/", title: SITE.tagline, description: "Your AI builds the same page as everyone else's. Give it a design of its own first. Free, open source, no account." }, ...CONTENT];
 const WALL = wall(), DESIGNS = countDesigns(), many = DESIGNS.toLocaleString("en-US");
 const PRESETS = ["A repair shop for old synthesizers", "A bakery that opens at five in the morning", "Server monitoring for tired people", "A small museum of lighthouses"];
@@ -143,7 +145,9 @@ const brand = () => `<div class="wrap kit"><div class="intro"><div class="txt"><
 <section><h2>In a sentence</h2><p>${SITE.name} is a free, open source tool by mostly human. that gives AI agents a design of their own to follow before they build a website, and goes over the result with a red pencil.</p><p>Need something else? <a href="/contact">Ask us</a>. Just don't use the logo or NaT to suggest we've endorsed something. NaT would find out, and it doesn't hide its feelings well.</p></section></div>`;
 const landingMd = (base) => `# ${SITE.name}: ${SITE.tagline}\n\n${SITE.name} gives an AI agent a design direction before it writes any CSS: layout, type, color and one signature idea. Free, open source, no account.\n\nStart: read ${base}/skill.md, or connect the MCP server at ${base}/mcp\n\n## What happens\n${HOW.map(([t, p], i) => `${i + 1}. **${t}.** ${p}`).join("\n")}\n\n## Tools\n${TOOLS.map((t) => `- \`${t.name}\`: ${t.title}`).join("\n")}\n\n## Questions\n${FAQ.map(([q, a]) => `### ${q}\n${a}`).join("\n\n")}\n`;
 
-export const pageMarkdown = (p, base) => p.md ? (typeof p.md === "function" ? p.md() : p.md).replaceAll("{{base}}", base) : landingMd(base);
+// Some sentences are only true with the plan switched on, and some only without.
+const gate = (s) => s.replace(/\{\{(plan|free)\}\}([\s\S]*?)\{\{\/\1\}\}/g, (_, k, t) => ((k === "plan") === !!SITE.plan ? t.replaceAll("{{price}}", SITE.plan) : ""));
+export const pageMarkdown = (p, base) => p.md ? gate(typeof p.md === "function" ? p.md() : p.md).replaceAll("{{base}}", base) : landingMd(base);
 /** What people write about. hint goes under the message field, nat is what the robot says. */
 export const TOPICS = [
   { id: "bug", name: "A bug", hint: "What you did, what happened, and what you expected instead.", nat: "A bug. I'd rather know. Tell us which page and which browser, and we'll go and look." },
@@ -164,7 +168,7 @@ const contact = () => `<div class="wrap talk"><div class="hi"><h1>Talk to a pers
 const ld = (p, base) => JSON.stringify({ "@context": "https://schema.org", "@graph": [{ "@type": "Organization", "@id": `${base}/#org`, name: SITE.company.name, legalName: SITE.company.legal, url: SITE.company.url, email: SITE.company.email }, { "@type": "WebSite", "@id": `${base}/#site`, name: SITE.name, alternateName: "NaT", url: base + "/", publisher: { "@id": `${base}/#org` } },
   ...(p.compare ? compareLd(p, base) : p.path === "/" ? [{ "@type": "SoftwareApplication", "@id": `${base}/#app`, name: SITE.name, description: p.description, url: base + "/", applicationCategory: "DesignApplication", operatingSystem: "Any", softwareVersion: SITE.version, isAccessibleForFree: true, license: "https://opensource.org/license/mit", codeRepository: SITE.repo, offers: { "@type": "Offer", price: "0", priceCurrency: "USD" } }] : [])] }).replace(/</g, "\\u003c");
 const FOOT = [
-  ["Make", [["/studio", "Studio"], ["/brand-kit", "Brand kit"], ["/screens", "Screens"], ["/board", "Board"]]],
+  ["Make", [["/studio", "Studio"], ["/brand-kit", "Brand kit"], ["/screens", "Screens"], ["/board", "Board"], ["/plan", "The plan"], ["/account", "Your projects"]]],
   ["Look around", [["/styles", "Styles"], ["/motion", "Motion"], ["/journeys", "Journeys"], ["/examples", "Real examples"], ["/pictures", "Pictures"]]],
   ["Help", [["/check", "Check a page"], ["/live", "Edit your site"], ["/docs", "Docs"], ["/compare", "Compare"], [SITE.repo, "Source code"], ["/llms.txt", "llms.txt"]]],
   ["Us", [["/about", "About"], ["/contact", "Contact"], ["/brand", "Brand assets"], ["/privacy", "Privacy"], ["/terms", "Terms"], ["/legal", "Legal notice"], ["/accessibility", "Accessibility"]]],
@@ -182,5 +186,5 @@ ${page ? `<link rel="canonical" href="${base}${p.path}"><link rel="alternate" ty
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin><style>${CSS}${p.compare ? VS : ""}${p.html || p.widget || p.path === "/brand" || home ? LAB : ""}</style><script type="module" src="/${p.compare ? "compare" : p.script || "app"}.js"></script><script type="application/ld+json">${ld(p, base)}</script></head>
 <body><a class="skip" href="#main">Skip to content</a><header class="top"><div class="wrap"><div class="mark"><img src="/icon.svg" width="48" height="48" alt=""><a class="brand" href="/" aria-label="Not A Template, home">not a <s>template</s></a><a class="by" href="${SITE.company.url}">By mostly human<i>.</i></a></div><nav aria-label="Main">${NAV.map(([h, t]) => `<a href="${h}"${p.path === h ? ' aria-current="page"' : ""}>${t}</a>`).join("")}<a class="btn keep" href="/#connect">Connect your agent</a><details class="menu keep"><summary>Menu</summary><div>${[...NAV, ["/motion", "Motion"], ["/journeys", "Journeys"], ["/about", "About"], ["/contact", "Contact"], ["/#connect", "Connect your agent"]].map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</div></details></nav></div></header>
 <main id="main">${curly(body)}</main>
-<footer><div class="wrap"><div class="foot"><div class="sign"><p class="brand">not a <s>template</s></p><p class="big">By <a href="${SITE.company.url}">mostly human<i>.</i></a></p><p>It's software for software. We did stop to think about that. Then we carried on.</p></div>${FOOT.map(([t, l]) => [t, l.filter(([u]) => !/^\/[a-z-]+$/.test(u) || CONTENT.some((c) => c.path === u))]).map(([t, l]) => `<div><h2>${t}</h2><ul>${l.map(([u, n]) => `<li><a href="${u}">${n}</a></li>`).join("")}</ul></div>`).join("")}</div><div class="base"><small>${SITE.name} © 2026 by <a href="${SITE.company.url}">mostly human.</a></small><small class="ver">Version ${SITE.version}</small></div></div></footer></body></html>`;
+<footer><div class="wrap"><div class="foot"><div class="sign"><p class="brand">not a <s>template</s></p><p class="big">By <a href="${SITE.company.url}">mostly human<i>.</i></a></p><p>It's software for software. We did stop to think about that. Then we carried on.</p></div>${FOOT.map(([t, l]) => [t, l.filter(([u]) => !/^\/[a-z-]+$/.test(u) || CONTENT.some((c) => c.path === u) || (SITE.plan && PLAN_PAGES.some((c) => c.path === u)))]).map(([t, l]) => `<div><h2>${t}</h2><ul>${l.map(([u, n]) => `<li><a href="${u}">${n}</a></li>`).join("")}</ul></div>`).join("")}</div><div class="base"><small>${SITE.name} © 2026 by <a href="${SITE.company.url}">mostly human.</a></small><small class="ver">Version ${SITE.version}</small></div></div></footer></body></html>`;
 }

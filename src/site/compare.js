@@ -21,7 +21,7 @@ const MANY = countDesigns().toLocaleString("en-US"), NS = "They don't say, as fa
 
 /** The rows every comparison has, with our own answer. Ones we lose are in here on purpose. */
 const ROWS = [
-  ["price", "Price", "Nothing. There's no other version behind a curtain"],
+  ["price", "Price", "Nothing. Every design, page and check is free, and that's not an introductory offer"],
   ["account", "Account or key", "Neither. We don't know your name"],
   ["license", "License", "MIT, the whole lot"],
   ["gets", "What you walk away with", `A design file, a working page, ${SCREENS.length} other screens, slides, a brand kit, and the colors and type as code for ${Object.keys(FORMATS).length} kinds of project`],
@@ -257,7 +257,7 @@ ${t.diffs.map(([h, p]) => `### ${h}\n\n${p}`).join("\n\n")}
 
 ## Ours is completely free
 
-${SITE.name} is free and open source because it's one of the [free services we make](${FREE}) at mostly human. No paid version, no trial, no account.
+${SITE.name} is free and open source because it's one of the [free services we make](${FREE}) at mostly human. No trial, and no account needed.
 
 ## Which one to choose
 

@@ -16,7 +16,8 @@ import { picture, source as artSource, WIDTHS as PICTURE_WIDTHS } from "./engine
 import { FORMATS } from "./engine/export.js";
 import { ASSETS, PEOPLE, kitSvg, kitFonts, signature } from "./engine/kit.js";
 import { buildGuide } from "./engine/guide.js";
-import { renderPage, pageMarkdown, PAGES, SKILL, TOPICS } from "./site/pages.js";
+import { account, planOn, whoIs, purseOf } from "./account.js";
+import { renderPage, pageMarkdown, PAGES, PLAN_PAGES, SKILL, TOPICS } from "./site/pages.js";
 import FONTS from "./site/fonts.json" with { type: "json" };
 
 const MAX_BODY = 1_100_000;
@@ -89,7 +90,8 @@ const shapes = new Map();
 async function outline(env, base, f) { if (shapes.has(f)) return shapes.get(f); if (!env.ASSETS) return null; const a = await env.ASSETS.fetch(new Request(`${base}/outlines/${f}.json`)); if (!a.ok) return null; const j = await a.json(); if (shapes.size > 24) shapes.clear(); shapes.set(f, j); return j; }
 async function route(request, env) {
     const url = new URL(request.url), base = url.origin, path = url.pathname.replace(/(.)\/+$/, "$1"), get = request.method === "GET" || request.method === "HEAD";
-    const ctx = { base, fetchPage: async (u) => { if (env.FETCH_LIMIT) { const { success } = await env.FETCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return { error: "That's a lot of pages at once. Please try again in a minute." }; } return fetchPage(u, url.hostname); }, ai: (job, args) => JOBS[job](env, { address: request.headers.get("cf-connecting-ip") || "local" }, args, base) };
+    SITE.plan = planOn(env) ? env.PLAN_PRICE || "$9" : ""; if (path.startsWith("/api/account/")) { const r = await account(request, env, path, base, readBody); if (r) return r; }
+    const me = request.method === "POST" ? await whoIs(request, env).catch(() => null) : null, ctx = { base, me, fetchPage: async (u) => { if (env.FETCH_LIMIT) { const { success } = await env.FETCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return { error: "That's a lot of pages at once. Please try again in a minute." }; } return fetchPage(u, url.hostname); }, ai: (job, args) => JOBS[job](env, purseOf(me) || { address: request.headers.get("cf-connecting-ip") || "local" }, args, base) };
     if (path === "/mcp") return handleMcp(request, readBody, ctx);
     const made = /^\/(page|slides|screen)\.html$|^\/tokens\/([a-z-]+)$|^\/kit\/([a-z-]+)\.(svg|html)$/.exec(path);
     if (made) {
@@ -163,10 +165,11 @@ async function route(request, env) {
       case "/.well-known/mcp/server-card.json": case "/.well-known/mcp.json": return json(card, 200, DAY);
       case "/.well-known/api-catalog": return new Response(JSON.stringify({ linkset: [{ anchor: `${base}/api`, "service-desc": [{ href: `${base}/openapi.json`, type: "application/json" }], "service-doc": [{ href: `${base}/docs`, type: "text/html" }] }] }), { headers: { "content-type": "application/linkset+json", ...CORS } });
       case "/robots.txt": return text(`User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\n\nSitemap: ${base}/sitemap.xml\n`);
-      case "/sitemap.xml": return text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${PAGES.map((p) => `<url><loc>${base}${p.path}</loc><lastmod>${SITE.updated}</lastmod></url>`).join("")}</urlset>`, "application/xml");
+      case "/sitemap.xml": return text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...PAGES, ...(SITE.plan ? PLAN_PAGES.filter((p) => p.path === "/plan") : [])].map((p) => `<url><loc>${base}${p.path}</loc><lastmod>${SITE.updated}</lastmod></url>`).join("")}</urlset>`, "application/xml");
     }
-    const md = path.endsWith(".md"), want = md ? path.slice(0, -3).replace(/^\/index$/, "/") : path, page = PAGES.find((p) => p.path === want);
+    const md = path.endsWith(".md"), want = md ? path.slice(0, -3).replace(/^\/index$/, "/") : path, page = PAGES.find((p) => p.path === want) || (SITE.plan && PLAN_PAGES.find((p) => p.path === want));
     if (page && (md || wantsMarkdown(request.headers.get("accept")))) return text(pageMarkdown(page, base), "text/markdown", 200, { vary: "Accept", ...DAY });
+    if (page?.path === "/account" && md) return text("The account page is for people. Agents use a key, see /plan.md.\n", "text/plain", 404);
     if (!page && env.ASSETS) { const a = await env.ASSETS.fetch(request); if (a.status !== 404) return a; }
     return new Response(renderPage(page || null, base), { status: page ? 200 : 404, headers: {
       "content-type": "text/html; charset=utf-8", vary: "Accept", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), microphone=(self), geolocation=()",
