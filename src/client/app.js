@@ -29,7 +29,7 @@ const padEl = $("#pad");
 if (padEl) {
   const form = $("#brief-form"), brief = $("#brief"), temp = $("#temperament"), color = $("#brand"), base = padEl.dataset.base, back = $("#back"), over = $("#over"), tearBtn = $("#tear");
   let job = { brief: brief.value.trim(), temperament: "", brand_color: "" }, n = 0, dark = false, turned = false, run = 0;
-  const cast = $("#nat"), nat = (p) => { const u = `/brand/nat-${p}.webp`; if (cast.getAttribute("src") === u) return; cast.src = u; cast.classList.remove("hop"); void cast.offsetWidth; cast.classList.add("hop"); };
+  const cast = $("#nat"), nat = (p) => { const u = `/brand/nat-${p}-360.webp`; if (cast.getAttribute("src") === u) return; cast.srcset = `${u} 360w, /brand/nat-${p}.webp 720w`; cast.src = u; cast.classList.remove("hop"); void cast.offsetWidth; cast.classList.add("hop"); };
   const cache = new Map(), params = (i) => ({ ...job, seed: String(i) }), key = (i) => JSON.stringify(params(i));
   const get = (i) => { const k = key(i); if (!cache.has(k)) cache.set(k, theme(params(i)).catch((e) => { cache.delete(k); throw e; })); return cache.get(k); };
   const draw = async (el, i) => place(el, i ? specimen(await get(i), copyFor(job.brief), dark) : usual(copyFor(job.brief)));

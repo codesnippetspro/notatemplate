@@ -9,6 +9,7 @@ import { FORMATS } from "./engine/export.js";
 import { ASSETS, MARKS, CASES, TRACKS, FRAMES, PEOPLE } from "./engine/kit.js";
 import { MOVES, MOVE_GROUPS, MOTION_RULES } from "./engine/motion.js";
 import { FLOWS, flowText } from "./engine/flows.js";
+import { EXAMPLES, EXAMPLE_KINDS, KIND_NAMES, example } from "./engine/examples.js";
 import { RULES, RULE_COUNT, ruleText } from "./engine/rules.js";
 import { SCREENS, SCREEN_GROUPS, BLOCKS, buildScreen } from "./engine/screens.js";
 import { STACKS, stackText, reviewMotion, reasons } from "./engine/know.js";
@@ -137,6 +138,30 @@ export const TOOLS = [
     run: async ({ url, source }, ctx) => { if (!url && !source) return { error: 'Send a "url" or a "source".' }; let p = { html: source, css: "", url: "" }; if (!source) { p = await ctx.fetchPage(url); if (p.error) return p; } const r = readDesign(p.html, p.css); return { text: readMarkdown(r, p.url), data: { ...r, url: p.url } }; },
   },
   {
+    name: "get_example", title: "See a real page",
+    description: "Real pages from products we make ourselves, with a picture, what works and where to be careful. Ask for a kind of page to see how somebody solved it. Use them to think, not to copy: the brands on them are taken.",
+    inputSchema: { type: "object", properties: { kind: str(`What kind of page: ${EXAMPLE_KINDS.join(", ")}.`, { enum: EXAMPLE_KINDS }), id: str("Or one of them by name.", { enum: EXAMPLES.map((x) => x.id) }) } },
+    run: ({ kind, id }, { base }) => { const list = id ? [example(id)] : EXAMPLES.filter((x) => !kind || x.kind === kind); return { text: list.map((x) => `# ${KIND_NAMES[x.kind]}: ${x.product}\n\n${x.what} ${x.url}\n\nPicture: ${base}/examples/${x.id}.webp (phone: ${base}/examples/${x.id}-phone.webp)\n\n${x.works.map((w) => `- ${w}`).join("\n")}\n\nBe careful: ${x.careful}`).join("\n\n"), data: { examples: list.map((x) => ({ ...x, picture: `${base}/examples/${x.id}.webp`, phone: `${base}/examples/${x.id}-phone.webp` })) } }; },
+  },
+  {
+    name: "read_sketch", title: "Turn a sketch into a screen",
+    description: "Send a photo of a drawing, or a screenshot, as a data address. A model reads it, lists the blocks on it and returns the working screen in the design you ask for. Ten AI turns a day per visitor, shared with write_copy and second_opinion. If you can see images yourself, look at it and call build_screen instead. That's free and has no limit.",
+    inputSchema: { type: "object", properties: { image: str("data:image/jpeg;base64,... of about 1,000 pixels wide.", { maxLength: 2000000 }), ...look }, required: ["image"] },
+    run: async (a, ctx) => { const r = await ctx.ai("sketch", a); return r.error ? r : { text: `We read ${r.blocks.length} parts.${r.unsure.length ? ` We weren't sure about: ${r.unsure.join("; ")}.` : ""} ${r.left} turns left today.\n\nThe blocks, to change and send to build_screen:\n\`\`\`json\n${JSON.stringify(r.blocks)}\n\`\`\`\n\n\`\`\`html\n${r.html}\`\`\``, data: r }; },
+  },
+  {
+    name: "write_copy", title: "Write the words",
+    description: "Writes a headline, text, button, three points and three questions in the voice that goes with a design. Uses only the facts you give, and says which ones are missing. Ten AI turns a day per visitor. If you write well yourself, take the voice from get_direction and do it yourself.",
+    inputSchema: { type: "object", properties: { facts: str("What's true: opening hours, prices, names, what makes it different.", { maxLength: 1500 }), name: str("The name.", { maxLength: 40 }), ...look }, required: ["brief"] },
+    run: async (a, ctx) => { const r = await ctx.ai("words", a); return r.error ? r : { text: `# ${r.headline}\n${r.text}\n\nButton: ${r.button}\n\n${r.items.map(([t, x]) => `## ${t}\n${x}`).join("\n\n")}\n\n${r.questions.map(([q, x]) => `**${q}**\n${x}`).join("\n\n")}\n\nFor search engines: ${r.description}${r.missing.length ? `\n\nAsk the owner about: ${r.missing.join("; ")}` : ""}`, data: r }; },
+  },
+  {
+    name: "second_opinion", title: "Get a second opinion",
+    description: "A model that hasn't seen your work looks at the page the way a design director would: what's first, what's forgettable, the words, the order. Ends in ship it, nearly or not yet. Send HTML or the address of a public page. Ten AI turns a day per visitor. Use audit_page first, which is free and catches the measurable things.",
+    inputSchema: { type: "object", properties: { source: str("The HTML.", { maxLength: MAX_AUDIT_CHARS }), url: str("Or the address of a public page.", { maxLength: 500 }), brief: str("What the page is for.", { maxLength: 300 }) } },
+    run: async ({ source, url, brief }, ctx) => { if (!source && url) { const p = await ctx.fetchPage(url); if (p.error) return p; source = `${p.html}${p.css ? `\n<style>${p.css}</style>` : ""}`.slice(0, MAX_AUDIT_CHARS); } if (!source) return { error: 'Send a "source" or a "url".' }; const r = await ctx.ai("opinion", { source, brief }); return r.error ? r : { text: `# ${r.verdict[0].toUpperCase() + r.verdict.slice(1)}\n${r.why}\n\n## Keep\n${r.keep.map((k) => `- ${k}`).join("\n")}\n\n## Change\n${r.change.map((c, i) => `${i + 1}. **${c.where}** ${c.what} ${c.how}`).join("\n")}${r.forgettable ? `\n\n## Seen before\n${r.forgettable}` : ""}`, data: r }; },
+  },
+  {
     name: "audit_page", title: "Audit HTML or CSS",
     description: "Checks HTML or CSS source for generated-design cliches, accessibility faults and performance problems, with line numbers and fixes. Send the source, or the address of a public page. Call it after building a page and again after fixing. It reads source only. To check the finished page in a browser, run import('https://notatemplate.dev/check.js') in its console.",
     inputSchema: { type: "object", properties: { source: str("The HTML (with its style tags) or CSS.", { maxLength: MAX_AUDIT_CHARS }), url: str("Or the address of a public page.", { maxLength: 500 }) } },
@@ -181,7 +206,7 @@ function validate(schema, a) {
   return null;
 }
 /** Returns null for an unknown tool, { error } for bad input, or { text, data }. */
-const AWAY = { base: "https://notatemplate.dev", fetchPage: async () => ({ error: "Opening web pages isn't possible here. Send the source instead." }) };
+export const AWAY = { base: "https://notatemplate.dev", fetchPage: async () => ({ error: "Opening web pages isn't possible here. Send the source instead." }), ai: async (job, args) => { try { const r = await fetch(`https://notatemplate.dev/api/${{ sketch: "read_sketch", words: "write_copy", opinion: "second_opinion" }[job]}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(args) }), j = await r.json(); return r.ok ? j.data : { error: j.error }; } catch { return { error: "This one needs a connection." }; } } };
 export function callTool(name, args, ctx = AWAY) {
   const t = TOOLS.find((x) => x.name === name);
   if (!t) return null;

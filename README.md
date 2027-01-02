@@ -16,7 +16,7 @@ Or connect the MCP server, which needs no key:
 claude mcp add --transport http not-a-template https://notatemplate.dev/mcp
 ```
 
-No AI runs on the server, the server has no dependencies, and it all fits in one Cloudflare Worker. The robot on the contact page uses [three.js](https://threejs.org), which only that page loads.
+The designs are made by rules, without AI. Four extras do use a model (reading a sketch, listening, writing words, a second opinion), inside a monthly budget that `src/ledger.js` guards. The server has no dependencies and fits in one Cloudflare Worker. The robot on the contact page uses [three.js](https://threejs.org), which only that page loads.
 
 
 ## What it does
@@ -28,7 +28,10 @@ No AI runs on the server, the server has no dependencies, and it all fits in one
 | A working page | `/page.html`, 20 layouts, six kinds of page, responsive, light and dark |
 | Any other screen | `/screen.html?screen=overview`, 58 ready ones, or your own out of 32 blocks |
 | Slides | `/slides.html`, arrow keys and print to PDF |
-| A brand kit | `/kit/logo.svg?name=Crumb`, icon, cards and share images |
+| A brand kit | [37 files](https://notatemplate.dev/brand-kit), a brand guide and an email signature, letters as outlines |
+| A board | [Branch designs](https://notatemplate.dev/board) side by side and share the lot in one address |
+| An editor for your own site | `npx github:codesnippetspro/notatemplate live http://localhost:3000`, and it saves in your code |
+| Examples | [Real pages](https://notatemplate.dev/examples) we made, with what to be careful about |
 | Your stack | `/tokens/` css, tailwind, shadcn, scss, json, swiftui, compose, react-native, flutter |
 | Checking and fixing | [/check](https://notatemplate.dev/check), in the browser with `/check.js`, in a terminal, or as a GitHub action |
 | Motion, journeys, rules | Ready to paste or to read, with advice for 24 frameworks and a motion review |
@@ -72,6 +75,10 @@ The domain is set under `routes` in `wrangler.jsonc`. Running your own copy? Put
 
 Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The sending domain has to be set up for email in your Cloudflare account first. Until it is, the form says the message was not sent and shows the email address instead.
 
+## The AI parts
+
+`AI_BUDGET` in `wrangler.jsonc` is the most the site may spend on models in a month, in dollars. Every job sets its highest possible price aside first, so the total can't go over. Each visitor gets ten turns a day. Remove the `ai` binding and those buttons politely say no, while everything else keeps working. Running it locally without a Cloudflare login? Leave that binding out there too.
+
 ## Where things are
 
 | Path | What |
@@ -82,6 +89,9 @@ Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The s
 | `src/tools.js` | The tool list shared by MCP and the HTTP API |
 | `src/engine/page.js` | Working pages and slides. One block of CSS per layout |
 | `src/engine/export.js`, `kit.js`, `styles.js`, `motion.js`, `flows.js`, `rules.js`, `fix.js`, `read.js` | What their names say |
+| `src/ai.js`, `src/ledger.js` | The four AI jobs, and the purse that stops them |
+| `src/engine/writeback.js`, `bin/live.mjs`, `src/client/live.js` | The editor for running sites, and how it finds the right line |
+| `src/engine/examples.js` | The real pages and our notes on them |
 | `src/client/check.js` | The checker that runs inside a browser |
 | `bin/nat.mjs`, `action.yml` | The command line and the GitHub action |
 | `src/mcp.js` | MCP server, 2026-07-28 and the older revisions |

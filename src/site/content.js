@@ -109,15 +109,29 @@ Almost right is the most annoying kind of wrong. Hold on to the bit you like and
 
 It works the other way around as well. Pin what you love and change the seed.
 
+## Change a site that's already running
+
+Start your site like you always do. Then run this in the same folder:
+
+\`\`\`
+npx ${BIN} live http://localhost:3000
+\`\`\`
+
+Point at anything, try a few versions and save. It finds the right file and line by itself, and asks when it isn't sure. Nothing leaves your computer. There's a demo on [the page about it](/live). Your agent can run \`npx ${BIN} notes --wait\` in the same folder to pick up whatever you leave it to do.
+
+## The four that use AI
+
+\`read_sketch\`, \`write_copy\` and \`second_opinion\` ask a model, and so does the microphone in the Studio. Everybody gets ten turns a day between them, and there's a fixed amount for the whole month. When it runs out, those four say so and everything else carries on. Your own agent is often better at these anyway, and it doesn't count turns.
+
 ## The tools
 
 ${TOOLS.map((t) => `### ${t.name}\n\n${t.description}\n\n| Argument | What it does |\n| --- | --- |\n${args(t)}`).join("\n\n")}
 
 ## What it can't do
 
-- Write your words. Pages arrive with gaps that say so, in so many words.
+- Know your facts. It'll write the words if you ask, but only from what you tell it. Whatever's missing ends up on a list for you.
 - Take photographs. It draws shapes, rather nicely, and knows where to look for openly licensed pictures.
-- Tell you whether the page is any good. It can count, measure and compare. Liking things is still your department.
+- Tell you whether the page is any good. It counts and measures, and a model will happily give its opinion. Liking things is still your department.
 - Save a weak idea. It can set one in beautiful type, which has kept entire industries going.
 
 ## For agents reading this
@@ -140,9 +154,11 @@ So we tell them. ${N} takes a sentence about what you're making and comes back w
 
 It says what you get before you've scrolled anywhere. We did spend a while on something cleverer, involving a small wedge from the history of printing. It needed a paragraph of explanation and a note on how to pronounce it, which we eventually recognized as feedback.
 
-## There's no AI in it
+## There's hardly any AI in it
 
-Which is an awkward thing to admit these days. It's a box of hand-written options, some arithmetic that works out whether people can read the colors, and a way of picking that keeps the parts from fighting. That's all. It's also why it answers straight away and costs us next to nothing, so we can give it away without hiding a catch somewhere in the footer.
+Which is an awkward thing to admit these days. The designs come out of a box of hand-written options, some arithmetic that works out whether people can read the colors, and a way of picking that keeps the parts from fighting. That's why it answers straight away and costs us next to nothing.
+
+Four jobs do use a model: reading a sketch, listening to you, writing words and giving a second opinion. They cost a little each time, so there's a limit of ten a day, and a fixed amount a month for everybody together. When that's gone, it's gone until later. The rest keeps working.
 
 ## What this site is made of
 
@@ -190,19 +206,27 @@ No accounts, no cookies, no analytics, no advertising. We'd have to build someth
 | Your IP address and basic request details | Delivering the page and stopping abuse. Our host, Cloudflare, handles this. | Legitimate interest: keeping the service up | Briefly, under Cloudflare's own retention periods |
 | Briefs, colors and code sent to the tools | Working out your answer | Legitimate interest: doing what you asked | Processed in memory. We don't save them |
 | Addresses of pages you ask us to check or read | Opening that page once and reading it | Legitimate interest: doing what you asked | Processed in memory. We don't save the address or the page |
+| A sketch, a recording, facts or a page, when you press a button that uses AI | Reading, hearing, writing or judging it, because you asked | Legitimate interest: doing what you asked | Until the answer is back. Neither we nor Cloudflare keep it, and it isn't used to train a model |
+| A scrambled version of your IP address, when you use AI | Counting your ten turns | Legitimate interest: making it last for everyone | Until midnight UTC. Then the key goes too, so nobody can unscramble it |
 | Your name, email address and message, if you use the form | Replying to you | Legitimate interest: answering you | Up to 24 months after our last contact |
 
 Briefs sent with a GET request are part of the web address, so they can appear in your browser history and in technical logs along the way. Please keep secrets and personal details out of them. "A bakery in Breda" is plenty, unless there's something about the bakery we should know.
 
+## The parts with AI in them
+
+Reading a sketch, turning speech into text, writing words and the second opinion are done by open models that run at Cloudflare. We send only what you hand in, and only when you press the button. What comes back is written by a machine, so read it before you use it. Please don't send pictures or recordings of other people, or anything private.
+
+The microphone is off until you press the button. Your browser asks you first, and recording stops after a minute.
+
 ## What stays with you
 
-Sheets you keep in the Studio and the settings on the [accessibility page](/accessibility) are saved in your own browser. They never reach us. You can throw them away with the button above, or by clearing your browser's data.
+Sheets you keep in the Studio, your [board](/board), what you type into the [brand kit](/brand-kit) and the settings on the [accessibility page](/accessibility) are saved in your own browser. They never reach us. You can throw them away with the button above, or by clearing your browser's data.
 
-The page check you run from a bookmark works inside your own browser too. It doesn't send the page to us.
+The page check you run from a bookmark works inside your own browser too. It doesn't send the page to us. Neither does the [editor](/live) you run on your own computer, which changes files on your own disk and nowhere else.
 
 ## Who else sees it
 
-Cloudflare hosts the site and carries the contact form messages. It may process data outside the European Economic Area, under the safeguards the GDPR requires. We don't sell data or share it for marketing.
+Cloudflare hosts the site, runs the models and carries the contact form messages. It may process data outside the European Economic Area, under the safeguards the GDPR requires. We don't sell data or share it for marketing.
 
 Your AI agent is another matter. What you tell it falls under the terms of whoever makes it, and we'd read those before anything confidential comes up.
 
@@ -245,7 +269,13 @@ Fonts have their own open source licenses. They allow commercial use, but do rea
 
 We may limit or block traffic that causes trouble for everyone else.
 
+## The parts with AI in them
+
+A model can read a sketch, write words and give an opinion. It can also be wrong, and sound very sure about it. Check names, prices and claims before you publish them, and don't use it to make something misleading. Everyone gets ten turns a day, and we may change that number.
+
 ## Check the work
+
+The editor changes your own files when you press save. It can undo, but keep a copy of your work like you would anyway.
 
 Our checks find common problems, and our repairs fix some of them. Neither is a legal accessibility review, and a high score isn't proof of compliance with any law or standard. You're responsible for what you publish.
 

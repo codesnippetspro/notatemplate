@@ -1,19 +1,20 @@
 // The Screens page: look through the ready ones, or stack your own out of blocks.
 import { $, $$, say, copyText, tabs } from "./theme.js";
+import { ask, left, shrink } from "./ask.js";
 const form = $("#scr"), f = form.elements, box = $("#stage"), frame = $("#s-view"), status = $("#scr-status"), HOST = location.origin, from = new URLSearchParams(location.search);
 const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-let data, at = from.get("screen") || "overview", blocks = null, device = "desktop", width = 1280, run = 0, html = "";
+let named = null, data, at = from.get("screen") || "overview", blocks = null, device = "desktop", width = 1280, run = 0, html = "";
 const look = () => Object.fromEntries([["brief", f.brief.value.trim()], ["style", f.style.value]].filter(([, v]) => v)), ready = () => data.screens.find((s) => s.id === at) || data.screens[0];
-const args = () => (blocks ? { ...look(), device, name: f.brief.value.trim() ? undefined : ready().name, nav: ready().nav, at: ready().at, blocks } : { ...look(), screen: at });
+const args = () => (blocks ? { ...look(), device, name: named ? named.name || undefined : f.brief.value.trim() ? undefined : ready().name, nav: named ? named.nav : ready().nav, at: named ? 0 : ready().at, blocks } : { ...look(), screen: at });
 const fit = () => { const W = box.clientWidth; if (!W) return; const k = Math.min(1, W / width), h = width < 500 ? 780 : Math.max(620, Math.min(innerHeight * .78, 820)) / k; frame.style.cssText = `width:${width}px;height:${h}px;transform:scale(${k});left:${Math.max(0, (W - width * k) / 2)}px`; box.style.height = h * k + "px"; };
 async function show() {
   const id = ++run, a = args(); for (const k in a) if (a[k] === undefined) delete a[k]; fit();
   try { const r = await fetch("/api/build_screen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a) }), j = await r.json(); if (id !== run) return; if (!r.ok) return say(status, j.error); html = j.data.html; frame.srcdoc = html; frame.title = `${ready().name}, in this design`; say(status, ""); } catch { return say(status, "We couldn't fetch that one. Check your connection and try again."); }
   if (!blocks) history.replaceState(null, "", "/screens?" + new URLSearchParams(a));
-  say($("#why"), blocks ? "Your own mix. We take no credit, and no blame." : ready().why); $$("[data-screen]").forEach((b) => b.setAttribute("aria-pressed", !blocks && b.dataset.screen === at));
+  say($("#why"), named ? "Your sketch, cleaned up a bit." : blocks ? "Your own mix. We take no credit, and no blame." : ready().why); $$("[data-screen]").forEach((b) => b.setAttribute("aria-pressed", !blocks && b.dataset.screen === at));
 }
 const setWidth = (w) => { width = w; $$("[data-sw]").forEach((x) => x.setAttribute("aria-pressed", +x.dataset.sw === w)); };
-const open = (id) => { const picked = !!data.seen; data.seen = 1; at = id; blocks = null; device = ready().device; setWidth(device === "phone" ? 390 : innerWidth < 700 ? 390 : 1280); stack(); show(); if (picked && innerWidth < 960) $(".easel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+const open = (id) => { const picked = !!data.seen; data.seen = 1; at = id; blocks = named = null; device = ready().device; setWidth(device === "phone" ? 390 : innerWidth < 700 ? 390 : 1280); stack(); show(); if (picked && innerWidth < 960) $(".easel").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
 
 // A list of [a, b, c] becomes lines with bars between them, so nobody has to type brackets.
 const flat = (v) => Array.isArray(v) && v.every((x) => typeof x !== "object" || (Array.isArray(x) && x.every((y) => typeof y !== "object" || Array.isArray(y) && y.every((z) => typeof z !== "object")))), toText = (v) => v.map((x) => (Array.isArray(x) ? x.map((y) => (Array.isArray(y) ? y.map((z) => (Array.isArray(z) ? z.join(": ") : z)).join(", ") : y)).join(" | ") : x)).join("\n");
@@ -29,6 +30,7 @@ function stack() {
     return make("li", {}, make("details", {}, make("summary", { textContent: b.block[0].toUpperCase() + b.block.slice(1) }), make("p", { textContent: info[0] + "." }), ...(fields.length ? fields : [make("p", { textContent: "This one holds other blocks. Change those through your agent." })])), make("div", { className: "nudge" }, btn("\u2191", "Move up", () => move(i - 1), !i), btn("\u2193", "Move down", () => move(i + 1), i === list.length - 1), btn("\u00d7", "Take out", () => { own().splice(i, 1); if (!blocks.length) { blocks = null; say(status, "An empty screen is very calm, but we've put the old one back."); } stack(); show(); })));
   }));
 }
+$("#sc-sketch").addEventListener("change", async (e) => { const file = e.target.files[0]; if (!file) return; e.target.disabled = true; say(status, "Reading your sketch. It takes about ten seconds, and some squinting."); try { const r = await ask("read_sketch", { image: await shrink(file), ...look() }); named = { name: r.name, nav: r.nav }; if (!f.brief.value.trim()) f.brief.value = r.brief; blocks = r.blocks; device = r.device; setWidth(device === "phone" ? 390 : innerWidth < 700 ? 390 : 1280); stack(); $("#by-o").click(); await show(); say(status, `That's ${r.blocks.length} blocks. Change any of them below.${r.unsure.length ? ` We couldn't quite read: ${r.unsure.join("; ")}.` : ""}${left(r.left)}`); } catch (x) { say(status, x.message || "We couldn't open that picture. A JPG or PNG works best."); } e.target.disabled = false; e.target.value = ""; });
 $("#add").addEventListener("click", () => { const k = $("#kind2").value; if ((blocks || ready().blocks).length >= 30) return say(status, "Thirty is the most we'll stack. That's a tall screen already."); blocks ||= structuredClone(ready().blocks); blocks.push(structuredClone(data.samples[k])); stack(); show(); });
 $$("[data-sw]").forEach((b) => b.addEventListener("click", () => { setWidth(+b.dataset.sw); fit(); }));
 $$("[data-screen]").forEach((b) => b.addEventListener("click", () => open(b.dataset.screen)));

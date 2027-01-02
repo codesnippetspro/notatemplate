@@ -12,7 +12,7 @@ export function readDesign(html, css = "") {
     if (++seen > 20000) break; const sel = m[1].trim(), root = /(^|,)\s*(body|html|:root)\s*(,|$)/i.test(sel), head = /(^|[\s,])h[1-3]\b/i.test(sel), btn = /\bbtn|button|\bcta\b/i.test(sel);
     for (const d of m[2].split(";")) { const i = d.indexOf(":"); if (i < 0) continue; const p = d.slice(0, i).trim().toLowerCase(), v = val(d.slice(i + 1).replace(/!important/i, ""));
       if (p === "background" || p === "background-color") { const c = hex(v); bump(bg, c, root ? 20 : btn ? 6 : 1); if (root && c) bodyBg = c; } else if (p === "color") { const c = hex(v); bump(fg, c, root ? 20 : 1); if (root && c) bodyFg = c; } else if (/^border(-color|-top|-bottom)?$/.test(p)) bump(line, hex(v.split(/\s+/).at(-1)));
-      else if (p === "font-family") { const f = val(v.split(",")[0]).split(",")[0].replace(/["']/g, "").trim(); if (/^(inherit|initial|unset|var\(.*)$/i.test(f)) continue; bump(fonts, f, root ? 20 : 1); if (root) bodyFont = f; if (head) bump(heads, f); } else if (p === "font-size" && /^[\d.]+(px|rem)$/.test(v)) bump(sizes, Math.round(parseFloat(v) * (v.endsWith("rem") ? 16 : 1))); else if (p === "border-radius" && /^[\d.]+(px|rem)$/.test(v)) bump(radii, Math.round(parseFloat(v) * (v.endsWith("rem") ? 16 : 1))); } }
+      else if (p === "font-family") { const f = val(v.split(",")[0]).split(",")[0].replace(/["']/g, "").trim(); if (/^(inherit|initial|unset|revert|revert-layer|var\(.*)$/i.test(f)) continue; bump(fonts, f, root ? 20 : 1); if (root) bodyFont = f; if (head) bump(heads, f); } else if (p === "font-size" && /^[\d.]+(px|rem)$/.test(v)) bump(sizes, Math.round(parseFloat(v) * (v.endsWith("rem") ? 16 : 1))); else if (p === "border-radius" && /^[\d.]+(px|rem)$/.test(v)) bump(radii, Math.round(parseFloat(v) * (v.endsWith("rem") ? 16 : 1))); } }
   const strong = top(Object.fromEntries(Object.entries({ ...fg, ...bg }).map(([k]) => [k, (bg[k] || 0) + (fg[k] || 0) + (line[k] || 0)])), 60).filter(([c]) => parseHex(c) && hexToOklch(c)[1] > .05), ground = bodyBg || top(bg, 1)[0]?.[0] || "#ffffff", text = bodyFg || top(fg, 8).map((x) => x[0]).sort((a, b) => contrast(b, ground) - contrast(a, ground))[0] || "#111111";
   const theme = hex((html.match(/<meta[^>]{0,300}name\s*=\s*["']?theme-color[^>]{0,300}/i)?.[0].match(/content\s*=\s*["']([^"']{1,40})/i) || [])[1] || ""), brand = strong[0]?.[0] || (theme && hexToOklch(theme)[1] > .05 ? theme : null), size = Object.keys(sizes).map(Number).sort((a, b) => a - b);
   const title = (html.match(/<title[^>]{0,200}>([^<]{1,200})/i) || [])[1]?.trim() || "", body = bodyFont || top(fonts, 1)[0]?.[0] || null, display = top(heads, 1)[0]?.[0] || body, px = top(radii, 3).map(([k]) => +k).filter((x) => x < 100).sort((a, b) => a - b);
@@ -33,7 +33,7 @@ ${r.radius.length ? `rounded:\n${r.radius.map((x, i) => `  ${["sm", "md", "lg"][
 - **Text** ${r.colors.text} on ${r.colors.background}, which is ${r.contrast}:1.${r.contrast < 4.5 ? " That's below 4.5:1, so darken or lighten the text." : ""}
 - **Main color** ${r.colors.brand || "not found, the page is mostly neutral"}.${r.colors.accents.length ? ` Also in use: ${r.colors.accents.join(", ")}.` : ""}
 - **Fonts** ${r.fonts.all.join(", ") || "not found"}.
-- **Sizes in use** ${r.sizes.join(", ") || "not found"}px.
+- **Sizes in use** ${r.sizes.length ? `${r.sizes.join(", ")}px` : "not found"}.
 
 Keep to these when adding pages. New colors need a reason, and so does a third font.
 `; };

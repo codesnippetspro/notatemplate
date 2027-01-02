@@ -5,8 +5,11 @@ import { TOOLS, callTool, wall } from "./tools.js";
 import { TEMPERAMENTS } from "./engine/data.js";
 import { direction } from "./engine/generate.js";
 import { fetchPage } from "./fetch.js";
+import { readSketch, listen, writeWords, secondOpinion, IMAGE_MAX, AUDIO_MAX } from "./ai.js";
+const JOBS = { sketch: readSketch, listen, words: writeWords, opinion: secondOpinion };
 import { SCREENS, BLOCKS, SAMPLES } from "./engine/screens.js";
 import { reasons } from "./engine/know.js";
+import { demoSite } from "./site/demo.js";
 import { MOVES, demoPage } from "./engine/motion.js";
 import { buildPage, buildSlides } from "./engine/page.js";
 import { FORMATS } from "./engine/export.js";
@@ -23,15 +26,15 @@ const DAY = { "cache-control": "public, max-age=3600" };
 
 const LOOK = ["brief", "seed", "style", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing"];
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
-async function readBody(request) {
-  if (Number(request.headers.get("content-length")) > MAX_BODY) return null;
+async function readBody(request, MAX = MAX_BODY) {
+  if (Number(request.headers.get("content-length")) > MAX) return null;
   if (!request.body) return "";
   const reader = request.body.getReader(), parts = [];
   let size = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
-    if ((size += value.length) > MAX_BODY) { await reader.cancel(); return null; }
+    if ((size += value.length) > MAX) { await reader.cancel(); return null; }
     parts.push(value);
   }
   const all = new Uint8Array(size);
@@ -85,7 +88,7 @@ const shapes = new Map();
 async function outline(env, base, f) { if (shapes.has(f)) return shapes.get(f); if (!env.ASSETS) return null; const a = await env.ASSETS.fetch(new Request(`${base}/outlines/${f}.json`)); if (!a.ok) return null; const j = await a.json(); if (shapes.size > 24) shapes.clear(); shapes.set(f, j); return j; }
 async function route(request, env) {
     const url = new URL(request.url), base = url.origin, path = url.pathname.replace(/(.)\/+$/, "$1"), get = request.method === "GET" || request.method === "HEAD";
-    const ctx = { base, fetchPage: async (u) => { if (env.FETCH_LIMIT) { const { success } = await env.FETCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return { error: "That's a lot of pages at once. Please try again in a minute." }; } return fetchPage(u, url.hostname); } };
+    const ctx = { base, fetchPage: async (u) => { if (env.FETCH_LIMIT) { const { success } = await env.FETCH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "local" }); if (!success) return { error: "That's a lot of pages at once. Please try again in a minute." }; } return fetchPage(u, url.hostname); }, ai: (job, args) => JOBS[job](env, { address: request.headers.get("cf-connecting-ip") || "local" }, args, base) };
     if (path === "/mcp") return handleMcp(request, readBody, ctx);
     const made = /^\/(page|slides|screen)\.html$|^\/tokens\/([a-z-]+)$|^\/kit\/([a-z-]+)\.(svg|html)$/.exec(path);
     if (made) {
@@ -120,6 +123,7 @@ async function route(request, env) {
       const d = direction(args), fam = [d.pairing.d, d.pairing.b, d.pairing.m];
       return json({ ...r.data, layoutId: d.layout.id, signatureId: d.signature.id, surfaceId: d.surface.id, groundId: d.ground.id, markdown: r.text, reasons: reasons(d), sections: d.sections.map(({ name, variant }) => ({ name, variant })), fonts: Object.fromEntries(["display", "body", "mono"].map((k, i) => [k, { family: fam[i], files: FONTS[fam[i]] || [] }])), radius: d.shape.radius }, 200, DAY);
     }
+    if (path === "/live-demo.html") return text(demoSite(), "text/html", 200, { ...DAY, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" });
     if (path === "/api/moves") return get ? json(Object.fromEntries(MOVES.map((m) => [m.id, { html: m.html, css: m.full }])), 200, DAY) : json({ error: "Use GET." }, 405, { allow: "GET" });
     const mv = path.match(/^\/move\/([a-z0-9-]+)\.html$/); if (mv) { const m = MOVES.find((x) => x.id === mv[1]); if (!m) return json({ error: "No animation by that name." }, 404); return new Response(demoPage(m, base), { headers: { "content-type": "text/html; charset=utf-8", ...DAY, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "content-security-policy": `sandbox allow-scripts allow-forms; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src ${base}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'` } }); }
     if (path === "/api/screens") return get ? json({ screens: SCREENS, blocks: Object.fromEntries(Object.entries(BLOCKS).map(([k, b]) => [k, b.slice(0, 2)])), samples: SAMPLES }, 200, DAY) : json({ error: "Use GET." }, 405, { allow: "GET" });
@@ -129,15 +133,16 @@ async function route(request, env) {
       if (!Number.isInteger(page) || page < 0 || page > 1e6 || brief.length > 300 || (temperament && !Object.hasOwn(TEMPERAMENTS, temperament))) return json({ error: "Use a whole page number, a brief of up to 300 characters and a known temperament." }, 400);
       return json({ sheets: wall({ page, brief, temperament }) }, 200, DAY);
     }
+    if (path === "/api/listen") { if (request.method !== "POST") return json({ error: "Use POST." }, 405, { allow: "POST" }); const raw = await readBody(request, AUDIO_MAX + 4000); if (raw === null) return json({ error: "That's over a minute. Give us the short version." }, 413); let a; try { a = JSON.parse(raw); } catch { return json({ error: "Body is not valid JSON." }, 400); } const r = await ctx.ai("listen", a || {}); return r.error ? json({ error: r.error }, r.status || 400) : json({ data: r }); }
     if (path.startsWith("/api/")) {
       const name = path.slice(5);
       if (!TOOLS.some((t) => t.name === name)) return json({ error: `No such endpoint. Try: ${TOOLS.map((t) => t.name).join(", ")}.` }, 404);
       if (request.method !== "POST") return json({ error: "Use POST with a JSON body.", schema: TOOLS.find((t) => t.name === name).inputSchema }, 405, { allow: "POST" });
-      const raw = await readBody(request);
+      const raw = await readBody(request, name === "read_sketch" ? IMAGE_MAX + 4000 : MAX_BODY);
       if (raw === null) return json({ error: "Body is too large." }, 413);
       let args; try { args = JSON.parse(raw || "{}"); } catch { return json({ error: "Body is not valid JSON." }, 400); }
       const r = Array.isArray(args) || !args || typeof args !== "object" ? { error: "Send a JSON object." } : await callTool(name, args, ctx);
-      return r.error ? json({ error: r.error }, 400) : json(r);
+      return r.error ? json({ error: r.error }, r.status || 400) : json(r);
     }
     if (!get) return text("Method not allowed\n", "text/plain", 405, { allow: "GET, HEAD" });
 
@@ -157,7 +162,7 @@ async function route(request, env) {
     if (page && (md || wantsMarkdown(request.headers.get("accept")))) return text(pageMarkdown(page, base), "text/markdown", 200, { vary: "Accept", ...DAY });
     if (!page && env.ASSETS) { const a = await env.ASSETS.fetch(request); if (a.status !== 404) return a; }
     return new Response(renderPage(page || null, base), { status: page ? 200 : 404, headers: {
-      "content-type": "text/html; charset=utf-8", vary: "Accept", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "content-type": "text/html; charset=utf-8", vary: "Accept", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "permissions-policy": "camera=(), microphone=(self), geolocation=()",
       "content-security-policy": "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
       link: `<${base}/llms.txt>; rel="describedby"; type="text/plain", <${base}/.well-known/api-catalog>; rel="api-catalog", <${base}/openapi.json>; rel="service-desc"`,
     } });

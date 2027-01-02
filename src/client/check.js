@@ -1,6 +1,6 @@
 // Looks at the finished page, in the browser it's open in. Nothing leaves this tab.
 // People: use the bookmark. Agents: (await import("https://notatemplate.dev/check.js")).check() returns the findings as data.
-const HOME = new URL(import.meta.url).origin, WIDTHS = [320, 390, 768, 1440];
+const HOME = new URL(import.meta.url).origin, WIDTHS = [320, 360, 390, 430, 768, 1024, 1440, 1920];
 const num = (c) => { const m = c.match(/[\d.]+/g); if (!m) return [0, 0, 0, 0]; const v = m.map(Number); return /^color\(srgb/.test(c) ? [v[0] * 255, v[1] * 255, v[2] * 255, v[3] ?? 1] : [v[0], v[1], v[2], v[3] ?? 1]; };
 const ink = (() => { let x; return (c) => { if (/^rgb/.test(c)) return num(c); x ||= document.createElement("canvas").getContext("2d", { willReadFrequently: true }); x.clearRect(0, 0, 1, 1); x.fillStyle = c; x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; }; })();
 const lum = ([r, g, b]) => { const f = (v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); }, ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); }, mix = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
@@ -34,7 +34,7 @@ function look(w, width, full) {
   return out;
 }
 const frameAt = (width) => new Promise((done) => { const f = document.createElement("iframe"); f.style.cssText = `position:fixed;left:-9999px;top:0;width:${width}px;height:900px;border:0;visibility:visible`; f.setAttribute("aria-hidden", "true"); f.tabIndex = -1; const end = (v) => { f.remove(); done(v); }, stop = setTimeout(() => end(null), 9000); f.onload = () => setTimeout(() => { clearTimeout(stop); try { end(f.contentDocument?.body ? look(f.contentWindow, width, false) : null); } catch { end(null); } }, 700); f.src = location.href; document.body.append(f); });
-/** Checks this page here, and again at phone, tablet and desktop widths when the site lets itself be framed. */
+/** Checks this page here, and again at eight widths when the site lets itself be framed. */
 export async function check({ widths = WIDTHS } = {}) {
   const now = look(window, innerWidth, true), sizes = await Promise.all(widths.filter((w) => Math.abs(w - innerWidth) > 20).map(async (w) => [w, await frameAt(w)])), all = [...now], known = new Set(now.map((f) => f.id + f.where));
   for (const [, list] of sizes) for (const f of list || []) { const k = f.id + f.where; if (!known.has(k)) { known.add(k); all.push({ ...f, el: null }); } }

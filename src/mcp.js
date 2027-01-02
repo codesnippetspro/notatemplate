@@ -6,8 +6,9 @@ import { TOOLS, callTool } from "./tools.js";
 const MODERN = "2026-07-28";
 const LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26"];
 const INFO = { name: SITE.slug, title: SITE.name, version: SITE.version };
+const ASKS = new Set(["read_sketch", "write_copy", "second_opinion"]);
 const INSTRUCTIONS = "Design direction for interfaces. Before building UI, call get_direction with a short brief and save the result as DESIGN.md. If the user wants options, call compare_directions or browse_styles first and let them choose. build_page gives a working start, export_tokens speaks the language of the project. For an existing site, call read_site first and match it. After building, call audit_page or fix_page, then take screenshots and check them against the direction. If the project already has a design system, follow that and use only audit_page and check_contrast.";
-const listed = TOOLS.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema: { ...inputSchema, additionalProperties: false }, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } }));
+const listed = TOOLS.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema: { ...inputSchema, additionalProperties: false }, annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: !ASKS.has(name), openWorldHint: false } }));
 
 const HEADERS = { "content-type": "application/json", "cache-control": "no-store", "access-control-allow-origin": "*" };
 const send = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: HEADERS });

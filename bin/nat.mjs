@@ -2,12 +2,13 @@
 // Not A Template on your own machine. Works without a connection, except for reading web addresses.
 import { readFileSync, writeFileSync, existsSync, statSync, readdirSync, mkdirSync } from "node:fs";
 import { join, dirname } from "node:path";
-import { callTool, TOOLS } from "../src/tools.js";
+import { fileURLToPath } from "node:url";
+import { callTool, TOOLS, AWAY } from "../src/tools.js";
 import { audit } from "../src/engine/audit.js";
 import { fetchPage } from "../src/fetch.js";
 const [, , cmd, ...rest] = process.argv, flags = {}, words = [];
 for (let i = 0; i < rest.length; i++) { const m = rest[i].match(/^--([\w-]+)(?:=(.*))?$/); if (m) flags[m[1]] = m[2] ?? (rest[i + 1] && !rest[i + 1].startsWith("--") ? rest[++i] : true); else words.push(rest[i]); }
-const ctx = { base: "https://notatemplate.dev", fetchPage: (u) => fetchPage(u, "") }, look = () => Object.fromEntries(["seed", "style", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing"].map((k) => [k, flags[k.replace("_", "-")] ?? flags[k]]).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
+const ctx = { base: "https://notatemplate.dev", fetchPage: (u) => fetchPage(u, ""), ai: AWAY.ai }, look = () => Object.fromEntries(["seed", "style", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing"].map((k) => [k, flags[k.replace("_", "-")] ?? flags[k]]).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
 const fail = (m) => { console.error(m); process.exit(2); }, use = async (n, a) => { const r = await callTool(n, a, ctx); if (!r || r.error) fail(r?.error || "Unknown tool."); return r; };
 const save = (file, text) => { if (existsSync(file) && !flags.force) fail(`${file} is already there. Add --force to replace it, or --out to name another.`); mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, text); console.log(`Wrote ${file}`); };
 const files = (p) => (statSync(p).isDirectory() ? readdirSync(p).filter((f) => !/^(node_modules|\.)/.test(f)).flatMap((f) => files(join(p, f))) : [p]).filter((f) => /\.(html?|css)$/i.test(f) || !statSync(p).isDirectory());
@@ -16,6 +17,8 @@ const HELP = `Not A Template
   new "a bakery at five in the morning"   writes DESIGN.md
   page "a bakery"                         writes index.html, a working page
   screen checkout "a bakery"              writes checkout.html. Without a name it lists all of them
+  live http://localhost:3000              your own site, with an editor on top that saves in your code
+  notes                                   what people wrote on the page, for your agent. Waits for the next one with --wait
   slides "a bakery"                       writes slides.html
   compare "a bakery"                      six designs to choose from
   styles [word]                           the named ones
@@ -32,6 +35,8 @@ switch (cmd) {
   case "new": if (!brief && !flags.style) fail("What are you making?"); save(flags.out || "DESIGN.md", (await use("get_direction", { brief: brief || "Something new", ...look() })).text); break;
   case "page": case "slides": if (!brief) fail("What are you making?"); save(flags.out || (cmd === "page" ? "index.html" : "slides.html"), (await use(`build_${cmd}`, { brief, ...look() })).data.html); break;
   case "screen": { if (!words[0]) { console.log((await use("build_screen", {})).text); break; } const b = words.slice(1).join(" "); save(flags.out || `${words[0]}.html`, (await use("build_screen", { screen: words[0], ...(b ? { brief: b } : {}), ...look() })).data.html); break; }
+  case "live": { const { live } = await import("./live.mjs"); try { const r = await live({ target: words[0], port: Number(flags.port) || 4870, home: join(dirname(fileURLToPath(import.meta.url)), "..") }); console.log(`\n  Open ${r.url}\n\n  Point at something, change it, press Save. It goes into the code in this folder.\n  Stop with Ctrl C.\n`); } catch (x) { fail(x.code === "EADDRINUSE" ? "Something is already running there. Add --port 4871." : x.message); } break; }
+  case "notes": { try { const r = await (await fetch(`http://127.0.0.1:${Number(flags.port) || 4870}/__nat/notes${flags.wait ? "?wait" : ""}`)).json(); console.log(flags.json ? JSON.stringify(r.notes, null, 2) : r.notes.map((n) => `${n.id}. ${n.says}\n   ${n.page}  ${n.where}\n   ${n.html.slice(0, 300)}`).join("\n\n") || "No notes."); } catch { fail("Start nat live first."); } break; }
   case "compare": if (!brief) fail("What are you making?"); console.log((await use("compare_directions", { brief, count: Math.max(2, Math.min(12, Number(flags.count) || 6)) })).text); break;
   case "styles": console.log((await use("browse_styles", brief ? { search: brief } : {})).text); break;
   case "tokens": { const r = await use("export_tokens", { format: words[0] || "css", brief: words.slice(1).join(" ") || "Something new", ...look() }); save(flags.out || r.data.file, r.data.code); break; }

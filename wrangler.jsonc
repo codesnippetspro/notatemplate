@@ -1,6 +1,6 @@
 {
   "name": "not-a-template",
-  "main": "src/worker.js",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "routes": [{ "pattern": "notatemplate.dev", "custom_domain": true }],
@@ -10,5 +10,9 @@
   // The sending domain has to be set up for email in Cloudflare. Until then the
   // form says the message wasn't sent and gives the address instead.
   "send_email": [{ "name": "EMAIL" }],
-  "vars": { "CONTACT_TO": "team@mostlyhuman.ai", "CONTACT_FROM": "contact@notatemplate.dev" }
+  // The AI part. It stops by itself when this many dollars are gone in a month.
+  "ai": { "binding": "AI" },
+  "durable_objects": { "bindings": [{ "name": "LEDGER", "class_name": "Ledger" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Ledger"] }],
+  "vars": { "AI_BUDGET": "50", "CONTACT_TO": "team@mostlyhuman.ai", "CONTACT_FROM": "contact@notatemplate.dev" }
 }

@@ -1,11 +1,12 @@
 import { comparePage, compareIndex, compareLd } from "./compare-pages.js";
 import { tool } from "./compare.js";
 import { WIDGETS, nat as small } from "./tool-pages.js";
-import { SITE } from "../config.js";
+import { SITE, BIN } from "../config.js";
 import { CONTENT } from "./content.js";
 import { CSS, INKS, VS, LAB } from "./style.js";
 import { TOOLS, wall } from "../tools.js";
 import { audit } from "../engine/audit.js";
+import { MOVES } from "../engine/motion.js";
 import { direction, countDesigns } from "../engine/generate.js";
 import * as D from "../engine/data.js";
 
@@ -52,16 +53,19 @@ Free, no key. Use the MCP server at ${base}/mcp if it is connected. Otherwise us
 3. **Save it as DESIGN.md and commit to it.** Follow the layout and signature rules literally. They are what stops the page looking like every other one. Do not average them with your usual habits. Write real copy for the real subject, and never invent testimonials, customers or numbers.
    - Want a head start? \`build_page\` returns a working page in that design, \`build_slides\` a deck, \`make_brand_kit\` a logo and share images, and \`export_tokens\` the colors and type for Tailwind, shadcn/ui, SwiftUI, Compose, React Native, Flutter and more. Without MCP: \`${base}/page.html\`, \`/slides.html\`, \`/kit/logo.svg?name=\` and \`/tokens/tailwind\` with the same brief and seed. Replace every placeholder.
    - Anything that isn't a front page, such as a dashboard, settings, a checkout or a phone app: call \`build_screen\`. Describe it in blocks, or start from a ready one. Without MCP: \`${base}/screen.html?screen=overview&seed=SAME_SEED\`, or POST to \`${base}/api/build_screen\`. \`${base}/screens.md\` lists them all.
+   - Want to see how somebody solved it? \`get_example\` has real pages with notes.
+   - The user has a drawing? If you can see images, describe it in blocks and call \`build_screen\`. If you can't, \`read_sketch\` can.
+   - The user wants to choose by hand, or tweak a running site? Send them to ${base}/board, or run \`npx ${BIN} live http://localhost:3000\` in the project. \`npx ${BIN} notes --wait\` then tells you what they asked for.
    - Adding to an existing site? Call \`read_site\` with its address first, and match what is there.
    - \`get_flow\`, \`get_motion\`, \`get_rules\` and \`get_pattern\` help with journeys, animation, behavior and sections. Pass \`framework\` to \`get_rules\` for what usually goes wrong in the one you're using.
 4. **Audit.** Send the page source to \`audit_page\`, or POST \`{"source":"..."}\` to \`${base}/api/audit_page\`. \`fix_page\` repairs the simple things. Fix the rest yourself. If anything moves, \`review_motion\` gives a verdict.
-5. **Look.** With a browser at hand, run \`(await import("${base}/check.js")).check()\` on the finished page: it measures contrast, overflow, overlap and touch targets at phone, tablet and desktop widths. Then take screenshots at 390px and 1440px wide, in light and dark. Ask: could this belong to a different company if the logo changed? If so, push the layout and the signature further. Repeat steps 4 and 5 once.
+5. **Look.** With a browser at hand, run \`(await import("${base}/check.js")).check()\` on the finished page: it measures contrast, overflow, overlap and touch targets at eight widths, from a small phone to a large screen. If you can't judge the result yourself, \`second_opinion\` will. Then take screenshots at 390px and 1440px wide, in light and dark. Ask: could this belong to a different company if the logo changed? If so, push the layout and the signature further. Repeat steps 4 and 5 once.
 
 Do not send secrets or personal data in briefs. Keep keys out of any source you submit for audit.
 `;
 
 const FAQ = [
-  ["Is it really free?", "Yes. There's no AI on our side running up a bill, so it costs us very little. You won't need an account either, and nobody will write to you in three days to ask if you've had a chance to look."],
+  ["Is it really free?", "Yes. A design is mostly arithmetic, so it costs us very little. Four extras do use AI, and you get ten turns of those a day. You won't need an account, and nobody will write to you in three days to ask if you've had a chance to look."],
   ["Will my site look like everyone else's?", "Only if your agent ignores us, which does happen. We ban the usual suspects by name. Two people with the same brief and the same number do get the same design. Lovely feature, right up to the moment they meet."],
   ["How many designs are there?", `${many}, going by layout, type, background and signature, and then the colors start. We don't keep them in a drawer. Yours is worked out when you ask, from your sentence and a number. Another number, another design.`],
   ["Can I point at one instead?", "You can. There are [96 with a name](/styles), for people who'd like to see the menu before they order."],
@@ -98,7 +102,7 @@ const MARKS = {
 };
 const findings = audit(SAMPLE).findings;
 const proof = Object.keys(MARKS).map((id) => findings.find((f) => f.id === id)).filter(Boolean);
-const NAT = (pose, alt = "", cls = "", eager = false) => `<img${cls ? ` ${cls}` : ""} src="/brand/nat-${pose}.webp" width="720" height="720" alt="${alt}"${eager ? "" : ' loading="lazy"'}>`;
+const NAT = (pose, alt = "", cls = "", eager = false) => `<img${cls ? ` ${cls}` : ""} src="/brand/nat-${pose}-360.webp" srcset="/brand/nat-${pose}-360.webp 360w, /brand/nat-${pose}.webp 720w" sizes="(min-width:960px) 300px, 190px" width="720" height="720" alt="${alt}"${eager ? "" : ' loading="lazy"'}>`;
 const sheet = (d) => `<button type="button" data-pick="${esc(JSON.stringify({ brief: d.brief, seed: d.seed, temperament: d.temperament }))}"><span class="frame" style="background:${d.background}"></span><span class="t">${d.style}<span>${d.layout}</span></span><span class="b">${esc(d.brief)}</span></button>`;
 const landing = (base) => `<section class="desk"><div class="wrap">
 <div class="ask"><h1>Everyone's AI builds this page. Tear it off.</h1><p class="lede">It's a perfectly nice page. It's just that everybody has it. Say what you're making and we'll draw something of your own, for your AI to follow. It's free, and the pad is very thick.</p>
@@ -120,7 +124,7 @@ const landing = (base) => `<section class="desk"><div class="wrap">
 
 <section class="s"><div class="wrap two"><div class="sun"><h2>And then your agent takes over</h2>${NAT("sketch")}</div><ol class="steps">${HOW.map(([t, p]) => `<li><h3>${t}</h3><p>${p}</p></li>`).join("")}</ol></div></section>
 
-<section class="s" id="more-things"><div class="wrap"><div class="head"><h2>It got a bit out of hand</h2><p>We set out to make design files. Then people would need a page to go with one. And a logo, obviously. Here's what's in the building by now, all of it free.</p></div><div class="doors">${[["/studio", "sketch", "Studio", "A page, slides, a logo and the code, from one sentence. That's the house, really. This is the porch."], ["/styles", "compare", "Styles", "Ninety-six designs with names like Wool Socks and Form 12B. Point at one."], ["/screens", "hello", "Screens", "Dashboards, settings, checkouts. The sixty-odd pages nobody puts in a portfolio."], ["/check", "check", "Check", "Hand in an address and get it back with red pencil on it. We'll mend what we can."], ["/motion", "done", "Motion", "Small animations to paste. Most of them know when to stop."], ["/journeys", "lost", "Journeys", "Signing up, paying, leaving, and the exact spot where people give up."]].map(([h, p, t, d]) => `<a href="${h}">${small(p)}<strong>${t}</strong><span>${d}</span></a>`).join("")}</div></div></section>
+<section class="s" id="more-things"><div class="wrap"><div class="head"><h2>It got a bit out of hand</h2><p>We set out to make design files. Then people would need a page to go with one. And a logo, obviously. Here's what's in the building by now, all of it free.</p></div><div class="doors">${[["/studio", "sketch", "Studio", "A page, slides, a logo and the code, from one sentence. That's the house, really. This is the porch."], ["/brand-kit", "tear", "Brand kit", "A logo in every size, business cards, a brand guide. It asks for a name and not for a deposit."], ["/board", "compare", "Board", "Lay designs side by side and branch off the good ones. The table has no edge."], ["/live", "check", "Edit your site", "Point at a button, change it, and it's saved in your own code. No, we didn't quite believe it either."], ["/styles", "compare", "Styles", "Ninety-six designs with names like Wool Socks and Form 12B. Point at one."], ["/screens", "hello", "Screens", "Dashboards, settings, checkouts. The fifty-eight pages nobody puts in a portfolio."], ["/check", "check", "Check", "Hand in an address and get it back with red pencil on it. We'll mend what we can."], ["/motion", "done", "Motion", `${MOVES.length} animations to paste. Most of them know when to stop.`], ["/journeys", "lost", "Journeys", "Signing up, paying, leaving, and the exact spot where people give up."], ["/examples", "hello", "Examples", "Real pages we made, and what we'd warn you about."]].map(([h, p, t, d]) => `<a href="${h}">${small(p)}<strong>${t}</strong><span>${d}</span></a>`).join("")}</div></div></section>
 
 <section id="connect"><div class="wrap"><div class="mat plug two"><div class="txt"><h2>Leave the pad on its desk</h2><p class="lede">Copying a line is fine for one site. Do you make them for a living? Then connect us once, and your agent can tear off its own sheets while you get coffee.</p><p><a href="/docs">Read the docs</a></p></div>
 <div class="con tabs"><div class="tabbar" role="tablist" aria-label="Your tool">${CONNECT(base).map(([n], i) => `<button role="tab" type="button" id="c${i}" aria-controls="p${i}" aria-selected="${!i}"${i ? ' tabindex="-1"' : ""}>${n}</button>`).join("")}</div>${CONNECT(base).map(([n, c, p], i) => `<div id="p${i}" role="tabpanel" aria-labelledby="c${i}"${i ? " hidden" : ""}><p>${p}</p><pre id="k${i}">${esc(c)}</pre><button class="btn" type="button" data-copy="k${i}"><span>Copy</span></button></div>`).join("")}</div></div></div></section>
