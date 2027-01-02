@@ -12,6 +12,7 @@ import { reasons } from "./engine/know.js";
 import { demoSite } from "./site/demo.js";
 import { MOVES, demoPage } from "./engine/motion.js";
 import { buildPage, buildSlides } from "./engine/page.js";
+import { picture, source as artSource, WIDTHS as PICTURE_WIDTHS } from "./engine/pictures.js";
 import { FORMATS } from "./engine/export.js";
 import { ASSETS, PEOPLE, kitSvg, kitFonts, signature } from "./engine/kit.js";
 import { buildGuide } from "./engine/guide.js";
@@ -24,7 +25,7 @@ const json = (body, status = 200, extra = {}) => new Response(JSON.stringify(bod
 const text = (body, type = "text/plain", status = 200, extra = {}) => new Response(body, { status, headers: { "content-type": `${type}; charset=utf-8`, ...CORS, ...extra } });
 const DAY = { "cache-control": "public, max-age=3600" };
 
-const LOOK = ["brief", "seed", "style", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing"];
+const LOOK = ["brief", "seed", "style", "temperament", "kind", "brand_color", "layout", "signature", "background", "type_pairing", "pictures"];
 const b64 = (u) => { let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 async function readBody(request, MAX = MAX_BODY) {
   if (Number(request.headers.get("content-length")) > MAX) return null;
@@ -96,7 +97,7 @@ async function route(request, env) {
       const q = Object.fromEntries(url.searchParams), args = Object.fromEntries(LOOK.filter((k) => q[k]).map((k) => [k, q[k]])), name = (q.name || "").slice(0, 40), no = (e) => text(e + "\n", "text/plain", 400), file = (n, type) => ({ "content-disposition": `${q.download ? "attachment" : "inline"}; filename="${n}"`, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", ...DAY, ...(type ? { "content-security-policy": type } : {}) });
       args.brief ||= name || "Something new"; const r = callTool("get_direction", args, ctx); if (r.error) return no(r.error);
       if (made[1] === "screen") { let blocks; if (!q.brief && !name) delete args.brief; if (q.blocks) try { blocks = JSON.parse(q.blocks.slice(0, 12000)); } catch { return no("blocks isn't valid JSON."); } const s = callTool("build_screen", { ...args, ...(blocks ? { blocks } : { screen: q.screen || "overview" }), ...(q.device ? { device: q.device } : {}), ...(name ? { name } : {}) }, ctx); return s.error ? no(s.error) : text(s.data.html, "text/html", 200, file("screen.html", `sandbox; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`)); }
-      if (made[1]) { const list = (k) => (url.searchParams.getAll(k).slice(0, 12).map((x) => x.split("|").map((y) => y.trim().slice(0, 300)))), b = (made[1] === "page" ? buildPage : buildSlides)({ ...args, content: { name, headline: (q.headline || "").slice(0, 200), text: (q.text || "").slice(0, 600), button: (q.button || "").slice(0, 60), items: list("item"), questions: list("question") } }, base); return text(b.html, "text/html", 200, file(made[1] === "page" ? "index.html" : "slides.html", `sandbox allow-scripts allow-popups allow-forms; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src data:; script-src ${made[1] === "slides" ? "'unsafe-inline'" : "'none'"}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`)); }
+      if (made[1]) { const list = (k) => (url.searchParams.getAll(k).slice(0, 12).map((x) => x.split("|").map((y) => y.trim().slice(0, 300)))), b = (made[1] === "page" ? buildPage : buildSlides)({ ...args, content: { name, headline: (q.headline || "").slice(0, 200), text: (q.text || "").slice(0, 600), button: (q.button || "").slice(0, 60), items: list("item"), questions: list("question") } }, base); return text(b.html, "text/html", 200, file(made[1] === "page" ? "index.html" : "slides.html", `sandbox allow-scripts allow-popups allow-forms; default-src 'none'; style-src 'unsafe-inline'; font-src ${base}; img-src data: ${base}; script-src ${made[1] === "slides" ? "'unsafe-inline'" : "'none'"}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'`)); }
       const d = direction(args);
       if (made[2]) { const f = Object.hasOwn(FORMATS, made[2]) && FORMATS[made[2]]; return f ? text(f.make(d), f.lang === "json" ? "application/json" : "text/plain", 200, file(f.file)) : no(`No such format. Try: ${Object.keys(FORMATS).join(", ")}.`); }
       const o = { name: name || "Untitled", line: (q.line || "").slice(0, 120), ...Object.fromEntries(["mark", "case", "track", "frame", "again", ...PEOPLE].map((k) => [k, (q[k] || "").slice(0, 80)])) };
@@ -125,6 +126,12 @@ async function route(request, env) {
     }
     if (path === "/live-demo.html") return text(demoSite(), "text/html", 200, { ...DAY, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; img-src 'self' data:; frame-ancestors 'self'; base-uri 'none'; form-action 'none'" });
     if (path === "/api/moves") return get ? json(Object.fromEntries(MOVES.map((m) => [m.id, { html: m.html, css: m.full }])), 200, DAY) : json({ error: "Use GET." }, 405, { allow: "GET" });
+    const pic = path.match(/^\/art\/(\d{1,9})\.jpg$/); if (pic) {
+      const p = picture(pic[1]), w = Number(url.searchParams.get("w") || 843); if (!p) return json({ error: "No picture by that number." }, 404); if (!PICTURE_WIDTHS.includes(w)) return json({ error: `Widths are ${PICTURE_WIDTHS.join(", ")}.` }, 400);
+      const r = await fetch(artSource(p, w), { headers: { "user-agent": `NotATemplate/${SITE.version} (${base}; ${SITE.company.email})` }, cf: { image: { format: "webp", quality: 78 }, cacheEverything: true, cacheTtlByStatus: { "200-299": 31536000, "300-599": 0 } } }).catch(() => null);
+      if (!r?.ok || !/^image\//.test(r.headers.get("content-type") || "")) return json({ error: "The museum didn't answer. Please try again in a minute." }, 502);
+      return new Response(r.body, { headers: { "content-type": r.headers.get("content-type"), "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*", "cross-origin-resource-policy": "cross-origin", "x-content-type-options": "nosniff", ...(url.searchParams.get("download") ? { "content-disposition": `attachment; filename="${p.id}.jpg"` } : {}) } });
+    }
     const mv = path.match(/^\/move\/([a-z0-9-]+)\.html$/); if (mv) { const m = MOVES.find((x) => x.id === mv[1]); if (!m) return json({ error: "No animation by that name." }, 404); return new Response(demoPage(m, base), { headers: { "content-type": "text/html; charset=utf-8", ...DAY, "x-robots-tag": "noindex", "x-content-type-options": "nosniff", "content-security-policy": `sandbox allow-scripts allow-forms; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src ${base}; frame-ancestors 'self'; base-uri 'none'; form-action 'none'` } }); }
     if (path === "/api/screens") return get ? json({ screens: SCREENS, blocks: Object.fromEntries(Object.entries(BLOCKS).map(([k, b]) => [k, b.slice(0, 2)])), samples: SAMPLES }, 200, DAY) : json({ error: "Use GET." }, 405, { allow: "GET" });
     if (path === "/api/sheets") {

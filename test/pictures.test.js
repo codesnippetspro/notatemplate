@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/worker.js";
+import { PICTURES, PICTURE_KINDS, findPictures, source, credit } from "../src/engine/pictures.js";
+import { buildPage } from "../src/engine/page.js";
+import { audit } from "../src/engine/audit.js";
+test("every picture is complete and there once", () => { assert.ok(PICTURES.length >= 350); assert.equal(new Set(PICTURES.map((p) => p.id)).size, PICTURES.length); for (const p of PICTURES) { assert.match(p.file, /^[0-9a-f-]{36}$/); assert.ok(p.title && p.about && p.ratio > .4 && p.ratio < 2.4 && p.wide >= 1000 && PICTURE_KINDS.includes(p.kind), credit(p)); assert.ok(source(p, 843).startsWith("https://www.artic.edu/iiif/2/")); } });
+test("a subject finds its picture, and the same question gets the same answer", () => { const f = findPictures({ about: "A flower shop", color: "#0f766e", count: 6 }); assert.deepEqual(f, findPictures({ about: "A flower shop", color: "#0f766e", count: 6 })); assert.ok(f.every((p) => /flower|garden|rose|iris|botan|chrys/i.test(p.title + p.about))); assert.ok(findPictures({ about: "zzz", kind: "pattern" }).every((p) => p.kind === "pattern")); });
+test("a page with paintings is still a decent page", () => { for (let seed = 1; seed < 40; seed++) { const r = buildPage({ brief: "A ferry with four stops", seed: String(seed), pictures: "museum" }, "https://q.test"); assert.match(r.html, /<img src="https:\/\/q.test\/art\/\d+\.jpg"/); assert.ok(audit(r.html).scores.accessibility >= 95, `seed ${seed}`); } });
+test("only our own pictures come through the door", async () => { const g = (u) => worker.fetch(new Request("https://q.test" + u), {}); assert.equal((await g("/art/1.jpg")).status, 404); assert.equal((await g(`/art/${PICTURES[0].id}.jpg?w=99999`)).status, 400); });

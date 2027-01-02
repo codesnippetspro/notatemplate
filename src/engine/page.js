@@ -2,6 +2,12 @@
 // Words come from the brief or from whoever calls it. Nothing here invents a customer, a price or a number.
 import { direction } from "./generate.js";
 import { copyFor, art, esc } from "../client/specimen.js";
+import { findPictures, credit, link } from "./pictures.js";
+/** Paintings instead of our own drawings, if somebody asked for them. Wide enough for a big screen, small enough for a phone. */
+const museum = (args, d, base) => {
+  if (args.pictures !== "museum") return null; const list = findPictures({ about: d.brief, color: d.palette.light.brand, seed: d.seed, count: 12 }), used = new Set();
+  return { img: (n, big) => { const p = list[n % list.length]; used.add(p); return `<img src="${esc(link(p, base))}" srcset="${esc(link(p, base, 400))} 400w, ${esc(link(p, base))} 843w, ${esc(link(p, base, 1686))} 1686w" sizes="${big ? "(min-width:800px) 60vw, 100vw" : "(min-width:800px) 33vw, 100vw"}" alt="${esc(credit(p))}" width="843" height="${Math.round(843 / p.ratio)}"${p.kind === "pattern" ? ' style="scale:1.4"' : ""}${n ? ' loading="lazy"' : ""}>`; }, thanks: () => `<p>Pictures: ${[...used].map((p) => esc(credit(p))).join("; ")}. Art Institute of Chicago, public domain.</p>` };
+};
 import FONTS from "../site/fonts.json" with { type: "json" };
 
 const SAFE = /^[\w .&',:;!?()\u00C0-\u024F\u2019-]+$/u;
@@ -21,7 +27,7 @@ h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset{margin:0;padding:0;border:0}ul,ol{list-st
 :focus-visible{outline:2px solid var(--focus);outline-offset:3px}.skip{position:absolute;left:-999px}.skip:focus{left:1rem;top:1rem;z-index:9;background:var(--bg);padding:.75rem 1rem}
 .top{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;align-items:center;padding:1rem var(--side)}.top .name{font:700 var(--text-md)/1.2 var(--display);color:inherit;text-decoration:none;margin-right:auto}.top nav{display:flex;flex-wrap:wrap;gap:0 clamp(.9rem,2vw,1.5rem)}.top nav a{color:inherit;text-decoration:none;padding:.75rem 0}.top nav a:hover{text-decoration:underline}
 main>section{padding:var(--gap) var(--side)}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3rem;padding:.75rem 1.5rem;background:var(--brand);color:var(--on-brand);font:650 1rem/1.2 var(--body);text-decoration:none;border:0;border-radius:var(--r3);cursor:pointer}.btn:hover{text-decoration:underline}.btn:active{transform:translateY(1px)}
-.hero{display:grid;gap:1.75rem}.intro{display:grid;gap:1.5rem;align-content:start;justify-items:start}.intro p{font-size:var(--text-md);line-height:1.45;color:var(--muted)}.art{position:relative;overflow:hidden;border-radius:var(--r2);aspect-ratio:4/3}.art svg{position:absolute;inset:0;width:100%;height:100%}.head h1{overflow-wrap:break-word}
+.hero{display:grid;gap:1.75rem}.intro{display:grid;gap:1.5rem;align-content:start;justify-items:start}.intro p{font-size:var(--text-md);line-height:1.45;color:var(--muted)}.art{position:relative;overflow:hidden;border-radius:var(--r2);aspect-ratio:4/3}.art svg,.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.foot p+p{flex:1 1 100%;order:3;font-size:.85em}.head h1{overflow-wrap:break-word}
 .items{display:grid;gap:0;padding:var(--gap) var(--side)}main>.band{padding:0}main>:not(.band)>.items{padding:0}.items li{border-top:1px solid var(--border-strong);padding:1.1rem 0 1.5rem;display:grid;gap:.35rem;align-content:start}.items p,.items span{color:var(--muted)}.items .n{order:-1;font:700 var(--text-lg)/1 var(--display);color:var(--accent)}
 .story{display:grid;gap:1.75rem}.story .prose{display:grid;gap:1.1rem;align-content:start}.faq{display:grid;gap:1.5rem}.faq details{border-top:1px solid var(--border-strong);padding:.25rem 0}.faq details:last-child{border-bottom:1px solid var(--border-strong)}.faq summary{cursor:pointer;font-weight:650;padding:.9rem 0}.faq details p{padding-bottom:1.1rem;color:var(--muted)}
 .close{display:grid;gap:1.5rem;justify-items:start}.foot{display:flex;flex-wrap:wrap;gap:.5rem 2rem;justify-content:space-between;padding:2rem var(--side);border-top:1px solid var(--border);color:var(--muted)}.foot a{color:inherit;padding:.5rem 0;display:inline-block}
@@ -74,7 +80,7 @@ const TELL = "Write this part yourself.";
 export function buildPage(args, base = "https://notatemplate.dev") {
   const d = direction(args); if (d.error) return d;
   const was = copyFor(d.brief || "Something new"), given = args.content || {}, c = { name: given.name || args.name || was.name, head: given.headline || was.head, text: given.text || was.text, cta: given.button || was.cta, list: given.items?.length ? given.items.slice(0, 8).map((x) => [String(x[0] ?? x.title ?? ""), String(x[1] ?? x.text ?? "")]) : was.list, qa: given.questions?.length ? given.questions.slice(0, 10).map((x) => [String(x[0] ?? x.q ?? ""), String(x[1] ?? x.a ?? "")]) : null };
-  const k = inks(d), S = d.signature.id, L = d.layout.id, pic = (n, label) => `<div class="art">${art([d.seed, d.temperament, L, c.name, n].join(), k.paint)}${S === "caption" ? `<span class="cap">Fig. ${n + 1}. ${esc(label)}</span>` : ""}</div>`;
+  const k = inks(d), S = d.signature.id, L = d.layout.id, old = museum(args, d, base), pic = (n, label) => `<div class="art">${old ? old.img(n, n < 2) : art([d.seed, d.temperament, L, c.name, n].join(), k.paint)}${S === "caption" ? `<span class="cap">Fig. ${n + 1}. ${esc(label)}</span>` : ""}</div>`;
   const numbered = ["numerals", "datatable"].includes(S) || ["index", "timetable", "timeline"].includes(L), tag = (t) => (S === "labels" ? `<span class="tag">${esc(t)}</span>` : ""), stamp = S === "stamp" || S === "sticker" ? `<span class="stamp" aria-hidden="true">${esc(c.list[0][1])}</span>` : "";
   const hero = (to) => `<section class="hero"${S === "rotated" ? ` data-label="${esc(c.name)}"` : ""}><div class="head"><h1>${S === "underline" ? `<span>${esc(c.head)}</span>` : esc(c.head)}</h1>${tag(c.name)}</div><div class="intro"><p>${esc(c.text)}</p><a class="btn" href="#${to}">${esc(c.cta)}</a>${stamp}</div>${pic(0, c.name)}</section>`;
   const items = `<ul class="items" id="more">${c.list.map(([a, b], i) => `<li><h2 class="h3">${esc(a)}</h2><p>${esc(b)}</p>${numbered ? `<span class="n" aria-hidden="true">${String(i + 1).padStart(2, "0")}</span>` : ""}</li>`).join("")}</ul>`;
@@ -90,7 +96,7 @@ export function buildPage(args, base = "https://notatemplate.dev") {
   }[d.kind] || (() => hero("more") + `<section>${items}</section>` + story + faq + close);
   const body = main().replace(/<section>(<ul class="items" id="more">[\s\S]*?<\/ul>)<\/section>/, (_, u) => u.replace('<ul class="items" id="more">', '<section class="band" aria-label="At a glance"><ul class="items" id="more">') + "</section>");
   const nav = [["#more", d.kind === "shop" ? "Shop" : "What we do"], ...(/id="about"/.test(body) ? [["#about", "About"]] : []), ...(/id="questions"/.test(body) ? [["#questions", "Questions"]] : []), ...(/id="contact"/.test(body) ? [["#contact", "Contact"]] : [])];
-  const css = pageCss(d, base);
+  const css = pageCss(d, base) + (old && ["index", "deck", "catalog", "timetable"].includes(L) ? "\n.hero .art{display:block;grid-column:1/-1;grid-row:auto;aspect-ratio:21/9}" : "");
   let seen = 0; const once = body.replace(/ id="more"/g, (m) => (seen++ ? "" : m));
   const html = `<!doctype html>
 <html lang="en">
@@ -110,7 +116,7 @@ ${css}
 <main id="main">
 ${once.replace(/<\/section><section/g, "</section>\n<section")}
 </main>
-<footer class="foot"><p>${esc(c.name)}</p><a href="#main">Back to the top</a></footer>
+<footer class="foot"><p>${esc(c.name)}</p>${old && main ? old.thanks() : ""}<a href="#main">Back to the top</a></footer>
 </body>
 </html>
 `;
@@ -120,7 +126,7 @@ ${once.replace(/<\/section><section/g, "</section>\n<section")}
 /** A deck of slides in the same design. Arrow keys work, and so does printing it to PDF. */
 export function buildSlides(args, base = "https://notatemplate.dev") {
   const d = direction(args); if (d.error) return d;
-  const was = copyFor(d.brief || "Something new"), g = args.content || {}, c = { name: g.name || was.name, head: g.headline || was.head, text: g.text || was.text, list: g.items?.length ? g.items.slice(0, 12).map((x) => [String(x[0] ?? ""), String(x[1] ?? "")]) : was.list }, k = inks(d), pic = (n) => `<div class="art">${art([d.seed, d.temperament, d.layout.id, c.name, n].join(), k.paint)}</div>`;
+  const was = copyFor(d.brief || "Something new"), g = args.content || {}, c = { name: g.name || was.name, head: g.headline || was.head, text: g.text || was.text, list: g.items?.length ? g.items.slice(0, 12).map((x) => [String(x[0] ?? ""), String(x[1] ?? "")]) : was.list }, k = inks(d), old = museum(args, d, base), pic = (n) => `<div class="art">${old ? old.img(n, true) : art([d.seed, d.temperament, d.layout.id, c.name, n].join(), k.paint)}</div>`;
   const slides = [`<section class="half"><div><h1>${esc(c.head)}</h1><p>${esc(c.name)}</p></div>${pic(0)}</section>`, `<section class="say"><p class="big">${esc(c.text)}</p></section>`, ...c.list.map(([a, b], i) => (i % 2 ? `<section class="half flip">${pic(i + 1)}<div><h2>${esc(a)}</h2><p>${esc(b)}</p></div></section>` : `<section class="loud"><h2>${esc(a)}</h2><p>${esc(b)}</p></section>`)), `<section><h2>All of it</h2><ul class="items">${c.list.map(([a, b]) => `<li><h3>${esc(a)}</h3><p>${esc(b)}</p></li>`).join("")}</ul></section>`, `<section class="say"><p class="big">Questions?</p><p>${esc(c.name)}</p></section>`];
   const html = `<!doctype html>
 <html lang="en">

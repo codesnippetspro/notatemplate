@@ -29,6 +29,7 @@ The designs are made by rules, without AI. Four extras do use a model (reading a
 | Any other screen | `/screen.html?screen=overview`, 58 ready ones, or your own out of 32 blocks |
 | Slides | `/slides.html`, arrow keys and print to PDF |
 | A brand kit | [37 files](https://notatemplate.dev/brand-kit), a brand guide and an email signature, letters as outlines |
+| Pictures | [370 public domain paintings, prints and patterns](https://notatemplate.dev/pictures), or `pictures=museum` on any page |
 | A board | [Branch designs](https://notatemplate.dev/board) side by side and share the lot in one address |
 | An editor for your own site | `npx github:codesnippetspro/notatemplate live http://localhost:3000`, and it saves in your code |
 | Examples | [Real pages](https://notatemplate.dev/examples) we made, with what to be careful about |
@@ -91,6 +92,7 @@ Messages go to `CONTACT_TO` in `wrangler.jsonc`, sent from `CONTACT_FROM`. The s
 | `src/engine/export.js`, `kit.js`, `styles.js`, `motion.js`, `flows.js`, `rules.js`, `fix.js`, `read.js` | What their names say |
 | `src/ai.js`, `src/ledger.js` | The four AI jobs, and the purse that stops them |
 | `src/engine/writeback.js`, `bin/live.mjs`, `src/client/live.js` | The editor for running sites, and how it finds the right line |
+| `src/engine/art.js`, `src/engine/pictures.js` | The museum pictures, and how one gets matched to a brief |
 | `src/engine/examples.js` | The real pages and our notes on them |
 | `src/client/check.js` | The checker that runs inside a browser |
 | `bin/nat.mjs`, `action.yml` | The command line and the GitHub action |

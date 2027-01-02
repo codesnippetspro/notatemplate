@@ -10,6 +10,7 @@ import { ASSETS, MARKS, CASES, TRACKS, FRAMES, PEOPLE } from "./engine/kit.js";
 import { MOVES, MOVE_GROUPS, MOTION_RULES } from "./engine/motion.js";
 import { FLOWS, flowText } from "./engine/flows.js";
 import { EXAMPLES, EXAMPLE_KINDS, KIND_NAMES, example } from "./engine/examples.js";
+import { findPictures, PICTURES, PICTURE_KINDS, credit, link as artLink } from "./engine/pictures.js";
 import { RULES, RULE_COUNT, ruleText } from "./engine/rules.js";
 import { SCREENS, SCREEN_GROUPS, BLOCKS, buildScreen } from "./engine/screens.js";
 import { STACKS, stackText, reviewMotion, reasons } from "./engine/know.js";
@@ -21,6 +22,7 @@ const temperament = str("Force a temperament. Leave out to let the brief decide.
 const kind = str("What is being built. Leave out to infer it from the brief.", { enum: Object.keys(D.KINDS) });
 const brand = str("Existing brand color as hex, e.g. #0f766e.", { pattern: "^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$" });
 const pins = {
+  pictures: str("museum puts public domain paintings and photographs on the page instead of drawn shapes.", { enum: ["drawn", "museum"] }),
   layout: str("Keep this layout. The rest of the seed stays as it was.", { enum: D.LAYOUTS.map((x) => x.id) }),
   signature: str("Keep this signature device.", { enum: D.SIGNATURES.map((x) => x.id) }),
   background: str("Light, dark first, or full brand color.", { enum: D.GROUNDS.map((x) => x.id) }),
@@ -144,6 +146,12 @@ export const TOOLS = [
     run: ({ kind, id }, { base }) => { const list = id ? [example(id)] : EXAMPLES.filter((x) => !kind || x.kind === kind); return { text: list.map((x) => `# ${KIND_NAMES[x.kind]}: ${x.product}\n\n${x.what} ${x.url}\n\nPicture: ${base}/examples/${x.id}.webp (phone: ${base}/examples/${x.id}-phone.webp)\n\n${x.works.map((w) => `- ${w}`).join("\n")}\n\nBe careful: ${x.careful}`).join("\n\n"), data: { examples: list.map((x) => ({ ...x, picture: `${base}/examples/${x.id}.webp`, phone: `${base}/examples/${x.id}-phone.webp` })) } }; },
   },
   {
+    name: "find_picture", title: "Find a picture",
+    description: `Searches ${PICTURES.length} paintings, prints, photographs and patterns from the Art Institute of Chicago, chosen by hand. All public domain, so they're free for any use. Say what the page is about and give the brand color, and the ones that suit both come first. Use them instead of stock photos. Show one large before you show five small.`,
+    inputSchema: { type: "object", properties: { about: str("What it's about, in a few words or the whole brief.", { maxLength: 300 }), brand_color: brand, kind: str("Only one kind.", { enum: PICTURE_KINDS }), seed: str("Another number, another order.", { maxLength: 100 }), count: { type: "integer", minimum: 1, maximum: 24, description: "How many. Six if you don't say." } } },
+    run: ({ about = "", brand_color: color = "", kind: k = "", seed = "1", count = 6 }, { base }) => { const list = findPictures({ about, color, kind: k, seed, count }).map((p) => ({ title: p.title, maker: p.maker, year: p.year, kind: p.kind, ratio: p.ratio, credit: credit(p), url: artLink(p, base), large: artLink(p, base, 1686), color: `hsl(${p.h} ${p.s}% ${p.l}%)` })); return { text: list.map((p) => `- ${p.credit} (${p.kind}, ${p.ratio > 1.1 ? "wide" : p.ratio < .9 ? "tall" : "square"}): ${p.url}`).join("\n") + `\n\nAdd ?w=400 or ?w=1686 for other sizes. Use the credit as the alt text if you have nothing better. Download the files for a real site.`, data: { pictures: list } }; },
+  },
+  {
     name: "read_sketch", title: "Turn a sketch into a screen",
     description: "Send a photo of a drawing, or a screenshot, as a data address. A model reads it, lists the blocks on it and returns the working screen in the design you ask for. Ten AI turns a day per visitor, shared with write_copy and second_opinion. If you can see images yourself, look at it and call build_screen instead. That's free and has no limit.",
     inputSchema: { type: "object", properties: { image: str("data:image/jpeg;base64,... of about 1,000 pixels wide.", { maxLength: 2000000 }), ...look }, required: ["image"] },
@@ -152,7 +160,7 @@ export const TOOLS = [
   {
     name: "write_copy", title: "Write the words",
     description: "Writes a headline, text, button, three points and three questions in the voice that goes with a design. Uses only the facts you give, and says which ones are missing. Ten AI turns a day per visitor. If you write well yourself, take the voice from get_direction and do it yourself.",
-    inputSchema: { type: "object", properties: { facts: str("What's true: opening hours, prices, names, what makes it different.", { maxLength: 1500 }), name: str("The name.", { maxLength: 40 }), ...look }, required: ["brief"] },
+    inputSchema: { type: "object", properties: { facts: str("What's true: opening hours, prices, names, what makes it different.", { maxLength: 1500 }), name: str("The name.", { maxLength: 40 }), ...look }, required: ["brief", "facts"] },
     run: async (a, ctx) => { const r = await ctx.ai("words", a); return r.error ? r : { text: `# ${r.headline}\n${r.text}\n\nButton: ${r.button}\n\n${r.items.map(([t, x]) => `## ${t}\n${x}`).join("\n\n")}\n\n${r.questions.map(([q, x]) => `**${q}**\n${x}`).join("\n\n")}\n\nFor search engines: ${r.description}${r.missing.length ? `\n\nAsk the owner about: ${r.missing.join("; ")}` : ""}`, data: r }; },
   },
   {

@@ -8,6 +8,7 @@ import { FORMATS } from "../engine/export.js";
 import { STYLES } from "../engine/styles.js";
 import { MOVES } from "../engine/motion.js";
 import { FLOWS } from "../engine/flows.js";
+import { PICTURES } from "../engine/pictures.js";
 import { EXAMPLES } from "../engine/examples.js";
 import { RULE_COUNT } from "../engine/rules.js";
 import { SCREENS, BLOCKS } from "../engine/screens.js";
@@ -103,14 +104,14 @@ export const TOOLS = [
   {
     slug: "hallmark", name: "Hallmark", by: "Together AI", url: "https://www.usehallmark.com", art: "stamp", kind: "Fifty themes and a strict inspector",
     sources: [["Hallmark on GitHub", "https://github.com/Nutlope/hallmark"], ["Hallmark's themes", "https://www.usehallmark.com"]],
-    answer: `Hallmark deals your agent three of its fifty themes, builds the page in one, and has it inspected at eight widths. ${SITE.name} mixes a new design from parts and hands you a page to start from. They bring photographs. We bring slides, a logo and a mild allergy to sameness, which we share.`,
+    answer: `Hallmark deals your agent three of its fifty themes, builds the page in one, and has it inspected at eight widths. ${SITE.name} mixes a new design from parts and hands you a page to start from. They bring photographs. We bring Monet, slides, a logo and a mild allergy to sameness, which we share.`,
     rows: {
       price: ["Free"], account: ["Neither"], license: ["MIT"], gets: ["A theme to build in, real photos and a finished page"], variety: ["50 themes, or a custom design from your prompt"], setup: ["One npx command and Node 18. Browser checks also want Chrome", "us"],
       link: [INSTALLED, "us"], mcp: ["Not part of its documented setup", "us"], contrast: ["A page that fails on contrast doesn't ship"], check: ["Yes, with a floor that no page may fall through"], browser: ["Yes, at eight widths, and then a second agent goes over it"], existing: ["Yes, it has commands for redesigning and auditing"], offline: ["The skill itself runs on your computer"],
     },
-    extra: [["Photographs", "None. We draw, and point you to openly licensed ones", "755 openly licensed photos, credited on the page", "them"]],
+    extra: [["Photographs", `No modern ones. We have ${PICTURES.length} paintings, prints and old photographs from a museum, matched to your subject and color`, "755 openly licensed photos, credited on the page", "them"]],
     diffs: [["Fifty known quantities, or a surprise", "Every Hallmark theme has a picture, so you know what's coming. We mix parts that suit each other and you find out when the sheet comes off. Some call that exciting."], ["Inspection", "A second agent reads the finished page at the end, with fresh eyes. Ours gets checked by rules first, and then you can ask a model what it thinks. It's usually the same thing your sister would say."], ["What comes with it", "Theirs is a page with photographs. Ours can be a page too, or a deck, or a logo, or the theme for an iPhone app. We got a bit carried away."]],
-    them: ["Real photographs matter", "You want the inspection to happen without asking", "You'd like to see the theme first"], us: ["You want a design that isn't on anybody's theme page", "You need more than a web page out of it", "Your tool isn't one Hallmark installs into"],
+    them: ["You need modern photographs, of phones and sneakers and so on", "You want the inspection to happen without asking", "You'd like to see the theme first"], us: ["You want a design that isn't on anybody's theme page", "You need more than a web page out of it", "Your tool isn't one Hallmark installs into"],
     both: "Ask Hallmark for a custom page and give it our design file as the direction. You get our mix, their photographs and their inspector. We'd quite like to see that one.",
     learned: "To build the first screen by itself and look at it before doing the rest. It's now step one on our list. We also check for a little label above every heading, a habit we recognized with some discomfort.",
     faq: [["Does Not A Template have themes?", `It has ${STYLES.length} named designs you can point at, and behind those ${LAYOUTS.length} layouts, ${PAIRINGS.length} type pairings and ${SIGNATURES.length} signature details that go together in new ways for every brief.`], ["Which one finds more problems?", "We'd call it a draw. Both look at eight widths and both can get a second opinion from a model. Ours you have to ask for. Theirs turns up anyway."]],

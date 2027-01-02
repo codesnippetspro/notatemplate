@@ -130,7 +130,7 @@ ${TOOLS.map((t) => `### ${t.name}\n\n${t.description}\n\n| Argument | What it do
 ## What it can't do
 
 - Know your facts. It'll write the words if you ask, but only from what you tell it. Whatever's missing ends up on a list for you.
-- Take photographs. It draws shapes, rather nicely, and knows where to look for openly licensed pictures.
+- Take photographs. It draws shapes, or hangs up [something from a museum](/pictures). For a picture of your own shop you'll need your own phone.
 - Tell you whether the page is any good. It counts and measures, and a model will happily give its opinion. Liking things is still your department.
 - Save a weak idea. It can set one in beautiful type, which has kept entire industries going.
 
