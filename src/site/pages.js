@@ -59,6 +59,7 @@ Free, no key. Use the MCP server at ${base}/mcp if it is connected. Otherwise us
    - Want to see how somebody solved it? \`get_example\` has real pages with notes.
    - The user has a drawing? If you can see images, describe it in blocks and call \`build_screen\`. If you can't, \`read_sketch\` can.
    - The user wants to choose by hand, or tweak a running site? Send them to ${base}/board, or run \`npx ${BIN} live http://localhost:3000\` in the project. \`npx ${BIN} notes --wait\` then tells you what they asked for.
+   - Making an app for phones? \`build_app_screen\` returns React Native code for Expo.
    - Adding to an existing site? Call \`read_site\` with its address first, and match what is there.
    - \`get_flow\`, \`get_motion\`, \`get_rules\` and \`get_pattern\` help with journeys, animation, behavior and sections. Pass \`framework\` to \`get_rules\` for what usually goes wrong in the one you're using.
 4. **Audit.** Send the page source to \`audit_page\`, or POST \`{"source":"..."}\` to \`${base}/api/audit_page\`. \`fix_page\` repairs the simple things. Fix the rest yourself. If anything moves, \`review_motion\` gives a verdict.

@@ -5,7 +5,7 @@ export const SITE = {
   url: "https://notatemplate.dev",
   repo: "https://github.com/codesnippetspro/notatemplate",
   tagline: "Design direction for AI agents",
-  version: "0.9.0",
+  version: "0.10.0",
   updated: "2027-01-02",
   plan: "", // the price people read, filled in once the payment settings are there
   // Who runs the site. "name" is the trading name people see; "legal" is the registered company behind it.

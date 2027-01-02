@@ -27,6 +27,7 @@ The designs are made by rules, without AI. Four extras do use a model (reading a
 | 96 named styles | [Browse them](https://notatemplate.dev/styles), or pass `style=wool-socks` anywhere |
 | A working page | `/page.html`, 20 layouts, six kinds of page, responsive, light and dark |
 | Any other screen | `/screen.html?screen=overview`, 58 ready ones, or your own out of 32 blocks |
+| An app screen | `/app.tsx?screen=order`, React Native for Expo, iPhone and Android |
 | Slides | `/slides.html`, arrow keys and print to PDF |
 | A brand kit | [37 files](https://notatemplate.dev/brand-kit), a brand guide and an email signature, letters as outlines |
 | Pictures | [370 public domain paintings, prints and patterns](https://notatemplate.dev/pictures), or `pictures=museum` on any page |
@@ -106,6 +107,7 @@ The webhook goes to `/api/account/payments` and listens for `checkout.session.co
 | `src/account.js`, `src/member.js`, `src/site/plan.js` | The paid plan: signing in, paying, saved projects |
 | `src/engine/writeback.js`, `bin/live.mjs`, `src/client/live.js` | The editor for running sites, and how it finds the right line |
 | `src/engine/art.js`, `src/engine/pictures.js` | The museum pictures, and how one gets matched to a brief |
+| `src/engine/native.js` | The blocks as React Native components |
 | `src/engine/examples.js` | The real pages and our notes on them |
 | `src/client/check.js` | The checker that runs inside a browser |
 | `bin/nat.mjs`, `action.yml` | The command line and the GitHub action |

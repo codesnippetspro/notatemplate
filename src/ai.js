@@ -37,7 +37,7 @@ export async function readSketch(env, who, { image, brief = "", ...look }, base)
 }
 export async function listen(env, who, { audio, seconds = 60 }) {
   if (!/^[A-Za-z0-9+/=]{200,}$/.test(audio || "")) return { error: "We didn't get any sound.", status: 400 }; if (audio.length > AUDIO_MAX) return { error: "That's over a minute. Give us the short version.", status: 413 };
-  const r = await pay(env, who, EAR_MINUTE * 2, async () => { const x = await env.AI.run(EAR, { audio, vad_filter: true, initial_prompt: "Somebody describes a website or app they want to make." }), t = clip(x.text, 600); return [t.length > 2 ? { text: t, language: x.transcription_info?.language || "" } : null, EAR_MINUTE * Math.min(2, Math.max(.2, seconds / 60))]; }); return r.error ? r : { ...r.out, left: r.left };
+  const r = await pay(env, who, EAR_MINUTE * 2, async () => { const x = await env.AI.run(EAR, { audio, vad_filter: true, initial_prompt: "Somebody describes a website or app they want to make." }), t = clip(x.text, 600); return [t.length > 2 ? { text: t, language: x.transcription_info?.language || "" } : null, EAR_MINUTE * Math.min(2, Math.max(.2, seconds / 60))]; }); return r.status === 502 ? { error: "We didn't hear any words. Is it the right microphone? This one doesn't count.", status: 422 } : r.error ? r : { ...r.out, left: r.left };
 }
 export async function writeWords(env, who, { brief, name = "", facts = "", ...look }) {
   if (!clip(brief, 300)) return { error: "Tell us what it is first.", status: 400 }; if (clip(facts, 50).length < 8) return { error: "Give it at least one true thing to work with. A price, the opening hours, who makes it.", status: 400 }; const d = direction({ ...look, brief }); if (d.error) return { error: d.error, status: 400 };
