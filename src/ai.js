@@ -7,7 +7,7 @@ import { RULES } from "./engine/rules.js";
 import { copyFor } from "./client/specimen.js";
 const MODEL = "@cf/google/gemma-4-26b-a4b-it", EAR = "@cf/openai/whisper-large-v3-turbo", IN = .1, OUT = .3, EAR_MINUTE = 510; // dollars per million tokens, and millionths per minute
 // Price per million tokens, in and out. The first one that answers does the job. Some only work on a paid Cloudflare plan, and a refusal costs nothing.
-const SMALL = [[MODEL, IN, OUT]], GOOD = [["@cf/moonshotai/kimi-k2.6", .95, 4], ["@cf/openai/gpt-oss-120b", .35, .75], ...SMALL];
+const SMALL = [[MODEL, IN, OUT]], GOOD = [["@cf/zai-org/glm-5.3", 1.4, 4.4], ["@cf/deepseek-ai/deepseek-v4.1-flash-1214", .3, 1.2], ["@cf/qwen/qwen3.8-27b", .45, 3.2], ["@cf/openai/gpt-oss-120b", .35, .75], ...SMALL];
 export const FREE_TURNS = 10, IMAGE_MAX = 2_000_000, AUDIO_MAX = 1_600_000;
 const SORRY = { limit: `That was your ${FREE_TURNS} for today. They're back at midnight, and everything that isn't AI just keeps working.`, day: "Today's AI money is gone. There's more tomorrow. Everything that isn't AI just keeps working.", month: "This month's AI money is gone. It's back on the 1st. Everything that isn't AI just keeps working.", off: "The AI part isn't switched on here.", failed: "The model didn't give us anything we could use. Try again, or say it another way. This one doesn't count." };
 const clip = (s, n) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
